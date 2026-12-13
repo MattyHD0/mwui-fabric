@@ -1,0 +1,98 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.20.2'
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+base { archivesName = project.archives_base_name }
+
+repositories {
+    maven { url = 'https://repo.essential.gg/repository/maven-public' }
+    maven { url = 'https://maven.terraformersmc.com/releases/' }
+}
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        mwui {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+sourceSets {
+    testmod {
+        compileClasspath += main.compileClasspath + client.compileClasspath + main.output + client.output
+        runtimeClasspath += main.runtimeClasspath + client.runtimeClasspath + main.output + client.output
+    }
+}
+
+sourceSets.test {
+    compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
+    runtimeClasspath += sourceSets.client.output + sourceSets.client.runtimeClasspath
+}
+
+loom.runs {
+    testmodClient {
+        client()
+        source sourceSets.testmod
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    // Kotlin runtime required by Elementa/UniversalCraft
+    implementation "net.fabricmc:fabric-language-kotlin:${project.flk_version}"
+
+    // Rendering: Elementa + UniversalCraft (bundled via jar-in-jar)
+    clientImplementation "gg.essential:universalcraft-${project.minecraft_version}-fabric:${project.universalcraft_version}"
+    clientImplementation "gg.essential:elementa:${project.elementa_version}"
+    include "gg.essential:universalcraft-${project.minecraft_version}-fabric:${project.universalcraft_version}"
+    include "gg.essential:elementa:${project.elementa_version}"
+
+    compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+    // so the testmod client can show the MWUI config screen from the Mod Menu button
+    localRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(25) }
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+test { useJUnitPlatform() }
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand 'version': project.version }
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            artifactId = project.archives_base_name
+            from components.java
+            pom {
+                name = 'MWUI'
+                description = 'Modern themed config component library for Fabric, built on Elementa.'
+                url = 'https://github.com/MattyHD0/mwui-fabric'
+                licenses {
+                    license {
+                        name = 'MIT License'
+                        url = 'https://opensource.org/licenses/MIT'
+                    }
+                }
+                scm { url = 'https://github.com/MattyHD0/mwui-fabric' }
+            }
+        }
+    }
+}

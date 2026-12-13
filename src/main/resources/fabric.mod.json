@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "mwui",
+  "version": "${version}",
+  "name": "MWUI",
+  "description": "Modern themed config component library built on Elementa.",
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.mwui.MWUIClient"] },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "fabric-language-kotlin": "*"
+  }
+}

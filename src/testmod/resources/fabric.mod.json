@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "mwui-test",
+  "version": "1.0.0",
+  "name": "MWUI Test",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.mwui.test.TestModClient"],
+    "modmenu": ["dev.mwui.test.TestModMenu"]
+  },
+  "depends": { "mwui": "*" }
+}

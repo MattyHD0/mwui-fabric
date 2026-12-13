@@ -1,0 +1,71 @@
+package dev.mwui.component.layout;
+
+import dev.mwui.core.MWComponent;
+import dev.mwui.core.RoundedBox;
+import dev.mwui.theme.Colors;
+import dev.mwui.theme.Theme;
+import dev.mwui.theme.Tokens;
+import gg.essential.elementa.UIComponent;
+import gg.essential.elementa.components.ScrollComponent;
+import gg.essential.elementa.constraints.PixelConstraint;
+import gg.essential.elementa.constraints.RelativeConstraint;
+
+/** Vertical scroll area with a themed, rounded scrollbar (hidden when there is nothing to scroll). */
+public class ScrollPanel extends MWComponent {
+    private final ScrollComponent scroll;
+    private static final float BAR_INSET = 3f;
+    private final RoundedBox thumb = new RoundedBox();
+    /** Hover and pressed state live on the hit area, so the visible thumb is restyled whenever it changes. */
+    private final RoundedBox bar = new RoundedBox() {
+        @Override
+        protected void restyle(Theme t, boolean animate) {
+            super.restyle(t, animate);
+            thumb.refresh(animate);
+        }
+    };
+
+    /** Page scroll area: 8 px of padding keeps the first and last items off the edges. */
+    public ScrollPanel() { this(8f); }
+
+    /** {@code innerPadding} is added before the first and after the last item; use 0 for compact lists such as dropdown menus. */
+    public ScrollPanel(float innerPadding) {
+        scroll = new ScrollComponent("", innerPadding);
+        scroll.getConstraints().setX(new PixelConstraint(0f));
+        scroll.getConstraints().setY(new PixelConstraint(0f));
+        scroll.getConstraints().setWidth(new RelativeConstraint(1f));
+        scroll.getConstraints().setHeight(new RelativeConstraint(1f));
+        addChild(scroll);
+
+        // The bar Elementa drives is an invisible full-height hit area; the thumb you see is inset inside it,
+        // so it never touches the top or bottom edge of the scroll area.
+        bar.radiusToken(Tokens.RADIUS_FULL)
+            .fill(t -> Colors.transparent(t.get(Tokens.TEXT_MUTED)))
+            .border(t -> Colors.transparent(t.get(Tokens.TEXT_MUTED)));
+        thumb.radiusToken(Tokens.RADIUS_FULL)
+            .fill(t -> Colors.alpha(t.get(Tokens.TEXT_MUTED), bar.isHovering() || bar.isPressed() ? 0.8f : 0.45f))
+            .border(t -> Colors.alpha(t.get(Tokens.TEXT_MUTED), bar.isHovering() || bar.isPressed() ? 0.8f : 0.45f));
+        thumb.getConstraints().setX(new PixelConstraint(0f));
+        thumb.getConstraints().setY(new PixelConstraint(BAR_INSET));
+        thumb.getConstraints().setWidth(new RelativeConstraint(1f));
+        thumb.getConstraints().setHeight(dev.mwui.core.Sizes.relativeMinus(2f * BAR_INSET));
+        bar.content().addChild(thumb);
+        bar.getConstraints().setX(new PixelConstraint(2f, true, false));
+        bar.getConstraints().setWidth(new PixelConstraint(5f));
+        addChild(bar);
+        scroll.setVerticalScrollBarComponent(bar, true);
+    }
+
+    /** Adds content. Give it a width of about {@code RelativeConstraint(1) - 10px} to leave room for the scrollbar. */
+    public ScrollPanel add(UIComponent... children) {
+        for (UIComponent c : children) scroll.addChild(c);
+        return this;
+    }
+
+    public ScrollComponent scroll() { return scroll; }
+
+    @Override
+    protected void restyle(Theme t, boolean animate) {
+        bar.refresh(animate);
+        thumb.refresh(animate);
+    }
+}

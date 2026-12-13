@@ -1,0 +1,316 @@
+package dev.mwui.component.select;
+
+import dev.mwui.core.Sizes;
+import dev.mwui.component.display.Label;
+import dev.mwui.component.feedback.Popover;
+import dev.mwui.component.input.TextInput;
+import dev.mwui.component.layout.ScrollPanel;
+import dev.mwui.core.Animator;
+import dev.mwui.core.RoundedBox;
+import dev.mwui.state.Observable;
+import dev.mwui.theme.Colors;
+import dev.mwui.theme.Theme;
+import dev.mwui.theme.Tokens;
+import gg.essential.elementa.components.UIBlock;
+import gg.essential.elementa.components.UIContainer;
+import gg.essential.elementa.constraints.AdditiveConstraint;
+import gg.essential.elementa.constraints.CenterConstraint;
+import gg.essential.elementa.constraints.PixelConstraint;
+import gg.essential.elementa.constraints.RelativeConstraint;
+import gg.essential.universal.UKeyboard;
+
+import java.awt.Color;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Function;
+
+/**
+ * Select box: click (or Enter / Down) opens a floating list, optionally with a search field. Keyboard:
+ * Up/Down move, Enter picks, Esc closes. The selected item is {@link #value()} (null = nothing selected).
+ */
+public class Dropdown<T> extends RoundedBox {
+    private static final float ROW_H = 18f, SEARCH_H = 20f, SCROLLBAR_W = 8f;
+    private static final int MAX_ROWS = 8;
+    private static final float BOTTOM_MARGIN = 4f;
+
+    private final Observable<T> value;
+    private List<T> items;
+    private Function<T, String> labeler = String::valueOf;
+    private String placeholder = "Select...";
+    private boolean searchable;
+
+    private final Label label = new Label("");
+    private final List<UIBlock> chevron = new ArrayList<>();
+    private final Popover popover = new Popover();
+    private final ScrollPanel list = new ScrollPanel(0f);
+    /** Invisible block under the list, BOTTOM_MARGIN tall: the popover is as tall as its content, so this adds the bottom margin. */
+    private final UIContainer tail = new UIContainer();
+    private TextInput search;
+    private final List<Row> rows = new ArrayList<>();
+    private int highlight;
+    private float appliedHeight = Float.NaN;
+
+    public Dropdown(List<T> items, T initial) {
+        this.items = new ArrayList<>(items);
+        this.value = Observable.of(initial);
+        setFocusable(true);
+        getConstraints().setWidth(new PixelConstraint(160f));
+
+        label.color(t -> value.get() == null ? t.get(Tokens.TEXT_MUTED)
+            : isDisabled() ? t.get(Tokens.TEXT_DISABLED) : t.get(Tokens.TEXT));
+        label.getConstraints().setX(new PixelConstraint(8f));
+        label.getConstraints().setY(new CenterConstraint());
+        content().addChild(label);
+
+        // pixel-art chevron: 7/5/3/1 wide rows
+        UIContainer arrow = new UIContainer();
+        arrow.getConstraints().setX(new PixelConstraint(8f, true, false));
+        arrow.getConstraints().setY(new CenterConstraint());
+        arrow.getConstraints().setWidth(new PixelConstraint(7f));
+        arrow.getConstraints().setHeight(new PixelConstraint(4f));
+        content().addChild(arrow);
+        for (int i = 0; i < 4; i++) {
+            UIBlock row = new UIBlock(new Color(0, 0, 0, 0));
+            row.getConstraints().setX(new PixelConstraint(i));
+            row.getConstraints().setY(new PixelConstraint(i));
+            row.getConstraints().setWidth(new PixelConstraint(7 - 2 * i));
+            row.getConstraints().setHeight(new PixelConstraint(1f));
+            arrow.addChild(row);
+            chevron.add(row);
+        }
+
+        popover.matchAnchorWidth(true);
+        popover.onShow(() -> { if (search != null) search.requestFocus(); });
+        popover.onClose(() -> refresh(true));
+        list.getConstraints().setX(new PixelConstraint(0f));
+        list.getConstraints().setWidth(new RelativeConstraint(1f));
+        popover.autoHeight();
+        popover.body().addChild(list);
+        tail.getConstraints().setX(new PixelConstraint(0f));
+        tail.getConstraints().setWidth(new PixelConstraint(1f));
+        tail.getConstraints().setHeight(new PixelConstraint(BOTTOM_MARGIN));
+        popover.body().addChild(tail);
+
+        value.onChange(v -> {
+            label.setText(display(v));
+            refresh(true);
+        });
+        label.setText(display(initial));
+    }
+
+    public static <E extends Enum<E>> Dropdown<E> ofEnum(Class<E> type, E initial) {
+        return new Dropdown<>(List.of(type.getEnumConstants()), initial);
+    }
+
+    // ---- configuration ----
+
+    public Dropdown<T> labeler(Function<T, String> labeler) {
+        this.labeler = labeler;
+        label.setText(display(value.get()));
+        return this;
+    }
+
+    public Dropdown<T> placeholder(String placeholder) {
+        this.placeholder = placeholder;
+        label.setText(display(value.get()));
+        return this;
+    }
+
+    /** Adds a search field above the list that filters by label. */
+    public Dropdown<T> searchable(boolean searchable) {
+        this.searchable = searchable;
+        return this;
+    }
+
+    public Dropdown<T> setItems(List<T> items) {
+        this.items = new ArrayList<>(items);
+        return this;
+    }
+
+    public Observable<T> value() { return value; }
+
+    public T getValue() { return value.get(); }
+
+    public Dropdown<T> setValue(T v) {
+        value.set(v);
+        return this;
+    }
+
+    private String display(T v) { return v == null ? placeholder : labeler.apply(v); }
+
+    // ---- open / close ----
+
+    public boolean isOpen() { return popover.isOpen(); }
+
+    private void open() {
+        if (isDisabled() || popover.isOpen()) return;
+        if (searchable && search == null) buildSearch();
+        if (search != null) search.setText("");
+        rebuild("");
+        popover.show(this);
+        refresh(true);
+    }
+
+    private void closeList() {
+        popover.close();
+        if (search != null && search.isFocused()) requestFocus();
+    }
+
+    private void buildSearch() {
+        search = new TextInput("Search...");
+        search.getConstraints().setX(new PixelConstraint(0f));
+        search.getConstraints().setY(new PixelConstraint(0f));
+        search.getConstraints().setWidth(new RelativeConstraint(1f));
+        search.value().onChange(this::rebuild);
+        search.input().onKeyTypeConsumer((ch, keyCode) -> onListKey(keyCode));
+        popover.body().addChild(search);
+    }
+
+    private void rebuild(String filter) {
+        list.scroll().clearChildren();
+        rows.clear();
+        String q = filter == null ? "" : filter.toLowerCase(Locale.ROOT).trim();
+        int selected = -1;
+        for (T item : items) {
+            if (!q.isEmpty() && !labeler.apply(item).toLowerCase(Locale.ROOT).contains(q)) continue;
+            Row row = new Row(item, rows.size());
+            if (java.util.Objects.equals(item, value.get())) selected = rows.size();
+            rows.add(row);
+            list.scroll().addChild(row);
+        }
+        boolean scrolls = rows.size() > MAX_ROWS;
+        for (Row row : rows) {
+            row.getConstraints().setWidth(scrolls
+                ? Sizes.relativeMinus(SCROLLBAR_W)
+                : new RelativeConstraint(1f));
+        }
+        list.getConstraints().setY(new PixelConstraint(search != null ? SEARCH_H + 4f : 0f));
+        float listH = Math.max(1, Math.min(rows.size(), MAX_ROWS)) * ROW_H;
+        list.getConstraints().setHeight(new PixelConstraint(listH));
+        tail.getConstraints().setY(new PixelConstraint((search != null ? SEARCH_H + 4f : 0f) + listH));
+        highlight = Math.max(0, selected);
+        if (!rows.isEmpty()) rows.get(highlight).refresh(false);
+    }
+
+    private void pick(T item) {
+        value.set(item);
+        closeList();
+    }
+
+    private void moveHighlight(int delta) {
+        if (rows.isEmpty()) return;
+        int next = Math.max(0, Math.min(rows.size() - 1, highlight + delta));
+        if (next == highlight) return;
+        int old = highlight;
+        highlight = next;
+        rows.get(old).refresh(true);
+        rows.get(next).refresh(true);
+        float top = next * ROW_H;
+        float view = Math.min(rows.size(), MAX_ROWS) * ROW_H;
+        float offset = list.scroll().getVerticalOffset();
+        if (top + offset < 0f) list.scroll().scrollTo(0f, -top, true);
+        else if (top + ROW_H + offset > view) list.scroll().scrollTo(0f, -(top + ROW_H - view), true);
+    }
+
+    private void onListKey(int keyCode) {
+        if (keyCode == UKeyboard.KEY_DOWN) moveHighlight(1);
+        else if (keyCode == UKeyboard.KEY_UP) moveHighlight(-1);
+        else if (keyCode == UKeyboard.KEY_ENTER) { if (!rows.isEmpty()) pick(rows.get(highlight).item); }
+        else if (keyCode == UKeyboard.KEY_ESCAPE) closeList();
+    }
+
+    // ---- input on the closed control ----
+
+    @Override
+    protected void clicked() {
+        if (popover.isOpen()) closeList();
+        else open();
+    }
+
+    @Override
+    protected void activate() {
+        if (popover.isOpen() && !rows.isEmpty()) pick(rows.get(highlight).item);
+        else open();
+    }
+
+    @Override
+    protected void onKey(char ch, int keyCode) {
+        if (keyCode == UKeyboard.KEY_DOWN || keyCode == UKeyboard.KEY_UP) {
+            if (!popover.isOpen()) open();
+            else onListKey(keyCode);
+        }
+    }
+
+    @Override
+    protected boolean escape() {
+        if (!popover.isOpen()) return false;
+        closeList();
+        return true;
+    }
+
+    // ---- styling ----
+
+    @Override
+    protected Color resolveFill(Theme t) {
+        if (isDisabled()) return t.get(Tokens.SURFACE_VARIANT);
+        return isHovering() || popover.isOpen() ? Colors.mix(t.get(Tokens.SURFACE), t.get(Tokens.TEXT), 0.05f) : t.get(Tokens.SURFACE);
+    }
+
+    @Override
+    protected Color resolveBorder(Theme t) {
+        if (isFocused() || popover.isOpen()) return t.get(Tokens.BORDER_FOCUS);
+        if (isDisabled()) return Colors.alpha(t.get(Tokens.BORDER), 0.5f);
+        return isHovering() ? Colors.mix(t.get(Tokens.BORDER), t.get(Tokens.TEXT), 0.3f) : t.get(Tokens.BORDER);
+    }
+
+    @Override
+    protected void restyle(Theme t, boolean animate) {
+        super.restyle(t, animate);
+        label.refresh(animate);
+        Color arrow = isDisabled() ? t.get(Tokens.TEXT_DISABLED) : t.get(Tokens.TEXT_MUTED);
+        for (UIBlock b : chevron) Animator.color(b, arrow, t, animate);
+        float h = t.get(Tokens.CONTROL_HEIGHT_MD);
+        if (h != appliedHeight) {
+            appliedHeight = h;
+            getConstraints().setHeight(new PixelConstraint(h));
+        }
+    }
+
+    // ---- list rows ----
+
+    private final class Row extends RoundedBox {
+        final T item;
+        final int index;
+
+        Row(T item, int index) {
+            this.item = item;
+            this.index = index;
+            radiusToken(Tokens.RADIUS_SM);
+            getConstraints().setX(new PixelConstraint(0f));
+            getConstraints().setY(new PixelConstraint(index * ROW_H));
+            getConstraints().setHeight(new PixelConstraint(ROW_H));
+            fill(t -> highlight == this.index || isHovering() ? t.get(Tokens.SURFACE_VARIANT)
+                : isSelected() ? Colors.alpha(t.get(Tokens.PRIMARY), 0.18f)
+                : Colors.transparent(t.get(Tokens.SURFACE)));
+            border(t -> Colors.transparent(t.get(Tokens.SURFACE)));
+            Label text = new Label(labeler.apply(item)).color(t -> isSelected() ? t.get(Tokens.PRIMARY) : t.get(Tokens.TEXT));
+            text.getConstraints().setX(new PixelConstraint(8f));
+            text.getConstraints().setY(new CenterConstraint());
+            content().addChild(text);
+        }
+
+        private boolean isSelected() { return java.util.Objects.equals(item, value.get()); }
+
+        @Override
+        protected void clicked() { pick(item); }
+
+        @Override
+        protected void restyle(Theme t, boolean animate) {
+            super.restyle(t, animate);
+            for (var child : content().getChildren()) {
+                if (child instanceof Label l) l.refresh(animate);
+            }
+        }
+    }
+}

@@ -1,0 +1,62 @@
+package dev.mwui.component.display;
+
+import dev.mwui.core.RoundedBox;
+import dev.mwui.theme.Colors;
+import dev.mwui.theme.Theme;
+import dev.mwui.theme.Token;
+import dev.mwui.theme.Tokens;
+import gg.essential.elementa.constraints.CenterConstraint;
+import gg.essential.elementa.constraints.PixelConstraint;
+
+import java.awt.Color;
+
+/** Small pill with a short text, tinted by tone (neutral, primary, success, warning, danger). */
+public class Badge extends RoundedBox {
+    public enum Tone {
+        NEUTRAL(Tokens.TEXT_MUTED), PRIMARY(Tokens.PRIMARY), SUCCESS(Tokens.SUCCESS),
+        WARNING(Tokens.WARNING), DANGER(Tokens.DANGER);
+        final Token<Color> color;
+        Tone(Token<Color> color) { this.color = color; }
+    }
+
+    private final Label label;
+    private Tone tone;
+    private float appliedWidth = Float.NaN;
+
+    public Badge(String text) { this(text, Tone.NEUTRAL); }
+
+    public Badge(String text, Tone tone) {
+        this.tone = tone;
+        radiusToken(Tokens.RADIUS_FULL);
+        fill(t -> Colors.alpha(t.get(this.tone.color), 0.18f));
+        border(t -> Colors.alpha(t.get(this.tone.color), 0.45f));
+        getConstraints().setHeight(new PixelConstraint(16f));
+        label = new Label(text).scale(0.85f).color(t -> t.get(this.tone.color));
+        label.getConstraints().setX(new CenterConstraint());
+        label.getConstraints().setY(new CenterConstraint());
+        content().addChild(label);
+    }
+
+    public Badge setText(String text) { label.setText(text); return this; }
+
+    public Badge tone(Tone tone) {
+        this.tone = tone;
+        refresh(true);
+        return this;
+    }
+
+    @Override
+    protected void restyle(Theme t, boolean animate) {
+        super.restyle(t, animate);
+        label.refresh(animate);
+    }
+
+    @Override
+    protected void onFrame() {
+        super.onFrame();
+        float w = label.getWidth() + 2f * theme().get(Tokens.SPACING_MD);
+        if (w == appliedWidth) return;
+        appliedWidth = w;
+        getConstraints().setWidth(new PixelConstraint(w));
+    }
+}

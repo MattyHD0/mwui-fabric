@@ -1,0 +1,18 @@
+# Gradle / build output
+.gradle/
+build/
+out/
+
+# Minecraft dev runtime (worlds, logs, configs, screenshots)
+run/
+logs/
+
+# IDE and tool settings
+.idea/
+.vscode/
+.claude/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
