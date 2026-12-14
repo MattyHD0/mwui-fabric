@@ -5,8 +5,8 @@
   "name": "MWUI Test",
   "environment": "client",
   "entrypoints": {
-    "client": ["dev.mwui.test.TestModClient"],
-    "modmenu": ["dev.mwui.test.TestModMenu"]
+    "client": ["dev.mwtty.mwui.test.TestModClient"],
+    "modmenu": ["dev.mwtty.mwui.test.TestModMenu"]
   },
   "depends": { "mwui": "*" }
 }

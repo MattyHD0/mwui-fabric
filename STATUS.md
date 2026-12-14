@@ -17,8 +17,8 @@ Librería de componentes de configuración para mods de Minecraft (Fabric, **MC 
 | 5 | KeybindInput, RangeSlider, Chip (`state/Keybind`, `state/Range`) | Hecha y verificada en el juego (tras corregir captura de teclas, pulgares solapados y quitar chips) |
 | 5 | MultiSelect, ListEditor, SearchBar, ButtonGroup, Spinner, Sidebar, Flow | Hecha y verificada en el juego |
 | 5 (resto) | TextArea, EnumCycler, Icon, Grid, `TextInput.password/icon/prefix/suffix` | Hecha y verificada en el juego |
-| 6 | Option, ConfigSpec, anotaciones, ConfigManager (JSON), ControlRegistry (`dev.mwui.config`) | Implementada, 9 tests pasan; probada en el galería tras corregir un crash de layout |
-| 7 | MWScreen, ConfigScreen, SettingRow, integración ModMenu (`dev.mwui.screen`, `integration`) | Hecha y verificada en el juego (`/mwui config` en escalas 3 y 4, Mod Menu); sin confirmar búsqueda, Discard/Done y Reset all |
+| 6 | Option, ConfigSpec, anotaciones, ConfigManager (JSON), ControlRegistry (`dev.mwtty.mwui.config`) | Implementada, 9 tests pasan; probada en el galería tras corregir un crash de layout |
+| 7 | MWScreen, ConfigScreen, SettingRow, integración ModMenu (`dev.mwtty.mwui.screen`, `integration`) | Hecha y verificada en el juego (`/mwui config` en escalas 3 y 4, Mod Menu); sin confirmar búsqueda, Discard/Done y Reset all |
 | 8 | Pulido, README, tests de config, publicación Maven local | Hecha salvo verificación en el juego y pendientes menores (ver TODO.md) |
 
 ## Estado de la fase 4
@@ -51,9 +51,9 @@ Librería de componentes de configuración para mods de Minecraft (Fabric, **MC 
 13. Las pantallas deben probarse con escala de GUI 3 y 4 (ventana de ~640 y ~480 px): reservas fijas de ancho dejan el texto en una columna de un carácter. `SettingRow` apila el control bajo el texto si no cabe al lado, y `ConfigScreen` reduce la columna de categorías (96–150 px).
 
 ## Estructura relevante
-- `src/client/java/dev/mwui/theme/` — tokens, temas, colores.
-- `src/client/java/dev/mwui/core/` — `MWComponent`, `ThemeRoot` (pila de overlays y foco), `RoundedBox`, `PixelRoundedRect`, `Animator`, `Deferred`, `Overlays`, `Screens`, `Sizes`.
-- `src/client/java/dev/mwui/component/` — `display`, `button`, `toggle`, `slider`, `input`, `layout`, `select` (Dropdown), `feedback` (OverlayBox, Popover, Tooltip, Modal, Dialog, Toast).
+- `src/client/java/dev/mwtty/mwui/theme/` — tokens, temas, colores.
+- `src/client/java/dev/mwtty/mwui/core/` — `MWComponent`, `ThemeRoot` (pila de overlays y foco), `RoundedBox`, `PixelRoundedRect`, `Animator`, `Deferred`, `Overlays`, `Screens`, `Sizes`.
+- `src/client/java/dev/mwtty/mwui/component/` — `display`, `button`, `toggle`, `slider`, `input`, `layout`, `select` (Dropdown), `feedback` (OverlayBox, Popover, Tooltip, Modal, Dialog, Toast).
 - `src/testmod/` — galería `/mwui` y demo de temas `/mwui theme`.
 
 ## Cómo probar
@@ -61,7 +61,7 @@ Librería de componentes de configuración para mods de Minecraft (Fabric, **MC 
 ./gradlew build            # compila y pasa los tests (ThemeTest, ObservableTest)
 ./gradlew runTestmodClient # abre el cliente de prueba; en el juego: /mwui
 ```
-Al abrir `/mwui` el testmod escribe `run/mwui-layout.txt` (árbol de componentes con geometría). `/mwui theme` abre la demo de temas y `/mwui config` la pantalla de configuración generada. `./gradlew publishToMavenLocal` publica `dev.mwui:mwui:0.1.0`. Uso de la librería: [README.md](README.md).
+Al abrir `/mwui` el testmod escribe `run/mwui-layout.txt` (árbol de componentes con geometría). `/mwui theme` abre la demo de temas y `/mwui config` la pantalla de configuración generada. `./gradlew publishToMavenLocal` publica `dev.mwtty.mwui:mwui:0.1.0`. Uso de la librería: [README.md](README.md).
 
 ## Pendiente conocido
 - Verificado: escalas GUI 1 a 4, búsqueda, Discard (no cierra), Done (vuelve al último valor válido) y Reset all de `/mwui config`, mensaje de validación, Esc.

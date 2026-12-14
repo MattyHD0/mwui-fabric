@@ -35,7 +35,7 @@ For now MWUI is distributed through **Maven local** (the `.m2` folder in your us
 ./gradlew publishToMavenLocal
 ```
 
-This puts `dev.mwui:mwui:0.1.0` in `~/.m2/repository/dev/mwui/mwui/0.1.0/` (jar, sources and POM). Only projects **on that machine** can see it. To use it on another machine, run the same command there, or copy the jar and add it as a file (`implementation files('libs/mwui-0.1.0.jar')`).
+This puts `dev.mwtty.mwui:mwui:0.1.0` in `~/.m2/repository/dev/mwtty/mwui/mwui/0.1.0/` (jar, sources and POM). Only projects **on that machine** can see it. To use it on another machine, run the same command there, or copy the jar and add it as a file (`implementation files('libs/mwui-0.1.0.jar')`).
 
 > The jar already contains Elementa and UniversalCraft. Your code still needs them **at compile time** (the components extend `UIComponent`), which is why they appear as dependencies in the examples below.
 
@@ -49,7 +49,7 @@ plugins {
 }
 
 repositories {
-    mavenLocal()                                                        // dev.mwui:mwui
+    mavenLocal()                                                        // dev.mwtty.mwui:mwui
     maven { url = 'https://repo.essential.gg/repository/maven-public' } // Elementa and UniversalCraft
     maven { url = 'https://maven.terraformersmc.com/releases/' }        // Mod Menu (optional)
 }
@@ -61,8 +61,8 @@ dependencies {
     implementation "net.fabricmc:fabric-language-kotlin:1.14.4+kotlin.2.5.0"
 
     // MWUI, packaged inside your jar (jar-in-jar)
-    implementation "dev.mwui:mwui:0.1.0"
-    include "dev.mwui:mwui:0.1.0"
+    implementation "dev.mwtty.mwui:mwui:0.1.0"
+    include "dev.mwtty.mwui:mwui:0.1.0"
 
     // Needed to compile against the components. They already travel inside MWUI's jar,
     // so compileOnly is enough (do not include them again).
@@ -90,7 +90,7 @@ Loom, the plugin that builds Fabric mods, only exists for Gradle, so **a Fabric 
 
 ```xml
 <repositories>
-    <!-- mavenLocal is active by default: dev.mwui:mwui resolves from ~/.m2 -->
+    <!-- mavenLocal is active by default: dev.mwtty.mwui:mwui resolves from ~/.m2 -->
     <repository>
         <id>essential</id>
         <url>https://repo.essential.gg/repository/maven-public</url>
@@ -103,7 +103,7 @@ Loom, the plugin that builds Fabric mods, only exists for Gradle, so **a Fabric 
 
 <dependencies>
     <dependency>
-        <groupId>dev.mwui</groupId>
+        <groupId>dev.mwtty.mwui</groupId>
         <artifactId>mwui</artifactId>
         <version>0.1.0</version>
     </dependency>
@@ -163,14 +163,14 @@ And for the Mod Menu button (optional):
 `MWScreen` creates the window and a `ThemeRoot`, closes the topmost overlay first on Esc, enables keyboard focus with Tab and exposes `close()`, which is safe to call from any event.
 
 ```java
-import dev.mwui.component.button.Button;
-import dev.mwui.component.display.Label;
-import dev.mwui.component.layout.Panel;
-import dev.mwui.component.layout.Stack;
-import dev.mwui.component.slider.Slider;
-import dev.mwui.component.toggle.Toggle;
-import dev.mwui.screen.MWScreen;
-import dev.mwui.theme.Themes;
+import dev.mwtty.mwui.component.button.Button;
+import dev.mwtty.mwui.component.display.Label;
+import dev.mwtty.mwui.component.layout.Panel;
+import dev.mwtty.mwui.component.layout.Stack;
+import dev.mwtty.mwui.component.slider.Slider;
+import dev.mwtty.mwui.component.toggle.Toggle;
+import dev.mwtty.mwui.screen.MWScreen;
+import dev.mwtty.mwui.theme.Themes;
 import gg.essential.elementa.constraints.CenterConstraint;
 import gg.essential.elementa.constraints.PixelConstraint;
 
@@ -364,7 +364,7 @@ new Divider();                                                // separator line
 Rules that avoid layout problems:
 
 - A child with a relative width (`RelativeConstraint`) **inside a parent whose width depends on its children** (`ChildBased…`) causes a `StackOverflowError`, and the game closes with "ElementaRenderer has already been closed". The original error is in `run/logs/latest.log`, not in the crash report. Use fixed widths inside horizontal rows.
-- Do not add or remove children during an event or a frame: use `Deferred.later(() -> ...)` (`dev.mwui.core.Deferred`).
+- Do not add or remove children during an event or a frame: use `Deferred.later(() -> ...)` (`dev.mwtty.mwui.core.Deferred`).
 - Test your screens at GUI scales 1 to 4.
 
 ---
@@ -427,7 +427,7 @@ Theme myTheme = Themes.DARK
     .with(Tokens.ANIM_DURATION, 0.15f);            // seconds
 ```
 
-Available tokens (`dev.mwui.theme.Tokens`):
+Available tokens (`dev.mwtty.mwui.theme.Tokens`):
 
 - **Colors:** `BACKGROUND`, `SURFACE`, `SURFACE_VARIANT`, `PRIMARY`, `ON_PRIMARY`, `SECONDARY`, `ACCENT`, `DANGER`, `WARNING`, `SUCCESS`, `TEXT`, `TEXT_MUTED`, `TEXT_DISABLED`, `BORDER`, `BORDER_FOCUS`, `OVERLAY`, `SHADOW`.
 - **Shape:** `RADIUS_SM/MD/LG/FULL`, `BORDER_WIDTH`, `FOCUS_RING_WIDTH`.
@@ -446,7 +446,7 @@ You describe the options once and MWUI gives you JSON persistence, validation an
 ### In code
 
 ```java
-import dev.mwui.config.*;
+import dev.mwtty.mwui.config.*;
 
 public final class MyConfig {
     public static final ConfigSpec SPEC = ConfigSpec.create("mymod").version(1);
@@ -484,7 +484,7 @@ Types available in `ConfigCategory`: `toggle`, `slider`, `floatSlider`, `intSlid
 ### With annotations
 
 ```java
-import dev.mwui.config.annotations.*;
+import dev.mwtty.mwui.config.annotations.*;
 
 public class MyConfig {
     @Toggle @Description("Fancy graphics")
@@ -520,7 +520,7 @@ manager.load();
 manager.enableAutoSave(500);
 ```
 
-> The annotations `@Toggle`, `@Slider` and `@Dropdown` have the same names as the components `Toggle`, `Slider` and `Dropdown`. If you use both in the same file, do not import both packages with `*`: import the classes one by one or write the full name (`@dev.mwui.config.annotations.Toggle`). The most convenient approach is to declare the configuration class in its own file.
+> The annotations `@Toggle`, `@Slider` and `@Dropdown` have the same names as the components `Toggle`, `Slider` and `Dropdown`. If you use both in the same file, do not import both packages with `*`: import the classes one by one or write the full name (`@dev.mwtty.mwui.config.annotations.Toggle`). The most convenient approach is to declare the configuration class in its own file.
 
 The initial value of each field is its default. When an option changes, **the field is updated**: read `values.distance` wherever you need it.
 
@@ -572,7 +572,7 @@ It includes a category sidebar, search, one row per option (name, description, r
 ```java
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
 import com.terraformersmc.modmenu.api.ModMenuApi;
-import dev.mwui.integration.ModMenuSupport;
+import dev.mwtty.mwui.integration.ModMenuSupport;
 
 public class MyModMenu implements ModMenuApi {
     @Override

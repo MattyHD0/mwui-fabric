@@ -79,7 +79,7 @@ Implementados y compilando; falta verificarlos en el juego (galería `/mwui`, se
 - [x] Icon, Grid
 
 ## Fase 6 — Configuración y persistencia
-Paquete `dev.mwui.config`. 9 tests JUnit (clamp, validación, dependencias, anotaciones, JSON, valores inválidos, archivo corrupto, migraciones). La sección "Phase 6" de la galería genera los controles desde una clase anotada.
+Paquete `dev.mwtty.mwui.config`. 9 tests JUnit (clamp, validación, dependencias, anotaciones, JSON, valores inválidos, archivo corrupto, migraciones). La sección "Phase 6" de la galería genera los controles desde una clase anotada.
 - [x] `Observable<T>` + validadores
 - [x] `Option<T>` (default, reset, sanitizer/clamp, validator, requiresRestart, dependsOn, meta para la UI)
 - [x] `ConfigSpec` + `ConfigCategory` (builder: toggle, sliders, number, text, dropdown, enumOf, color, keybind, stringList, range)
@@ -89,7 +89,7 @@ Paquete `dev.mwui.config`. 9 tests JUnit (clamp, validación, dependencias, anot
 - [x] Verificar en el juego la sección "Phase 6" de la galería (controles generados, reinicio, persistencia en `run/config/mwui-test.json`)
 
 ## Fase 7 — Pantallas
-Paquetes `dev.mwui.screen` e `integration`. Demo: `/mwui config` (y el botón de config de "MWUI Test" en Mod Menu).
+Paquetes `dev.mwtty.mwui.screen` e `integration`. Demo: `/mwui config` (y el botón de config de "MWUI Test" en Mod Menu).
 - [x] `MWScreen` (WindowScreen + ThemeRoot; Esc cierra primero el overlay superior, Tab inicia el foco, `close()` seguro)
 - [x] `SettingRow` (nombre, descripción, badge "Restart", control, botón Reset)
 - [x] `ConfigScreen` (sidebar de categorías, búsqueda, filas, Reset all con confirmación, Discard, Done/Esc guarda, aviso de reinicio)
@@ -105,7 +105,7 @@ Paquetes `dev.mwui.screen` e `integration`. Demo: `/mwui config` (y el botón de
 - [x] Tests JUnit: validación/clamp de Option, dependencias, anotaciones, serialización JSON, valores inválidos, archivo corrupto, migraciones (los de Theme y Observable ya estaban)
 - [x] Contadores de depuración fuera de `PixelRoundedRect` y del testmod; galería y demo de temas sobre `MWScreen` (Esc correcto)
 - [x] README con ejemplos en Java
-- [x] `./gradlew publishToMavenLocal` (`dev.mwui:mwui:0.1.0`, con Elementa y UniversalCraft dentro)
+- [x] `./gradlew publishToMavenLocal` (`dev.mwtty.mwui:mwui:0.1.0`, con Elementa y UniversalCraft dentro)
 - [x] Verificado en el juego: `/mwui config` en escalas 3 y 4 y el botón de Mod Menu de "MWUI Test"
 - [x] Verificar en el juego: galería y demo de temas sobre `MWScreen` (Esc)
 - [x] Escalas GUI 1–4 verificadas

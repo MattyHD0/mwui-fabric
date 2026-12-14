@@ -6,7 +6,7 @@
   "description": "Modern themed config component library built on Elementa.",
   "license": "MIT",
   "environment": "client",
-  "entrypoints": { "client": ["dev.mwui.MWUIClient"] },
+  "entrypoints": { "client": ["dev.mwtty.mwui.MWUIClient"] },
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "~26.3",

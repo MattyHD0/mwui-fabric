@@ -15,7 +15,7 @@ Notas sobre 26.3:
 ```
 mwui/
   build.gradle, settings.gradle, gradle.properties   (Fabric Loom, Java 25, MC 26.3)
-  src/main/java/dev/mwui/
+  src/main/java/dev/mwtty/mwui/
     theme/        Theme, ThemeTokens, ThemeOverride, ThemeResolver, Themes (Dark/Light)
     core/         MWComponent (base), ThemeRoot, FocusManager, Animator, RoundedBox
     component/    button/ input/ select/ toggle/ slider/ color/ layout/ feedback/ display/
@@ -24,7 +24,7 @@ mwui/
     screen/       MWScreen (WindowScreen), ConfigScreen (auto-generada), SettingRow
     integration/  ModMenuIntegration (opcional, si ModMenu está presente)
   src/main/resources/fabric.mod.json, assets/mwui/ (iconos PNG: check, chevron, reset, search…)
-  src/testmod/java/dev/mwui/test/   Mod de demostración (galería de componentes + config de ejemplo)
+  src/testmod/java/dev/mwtty/mwui/test/   Mod de demostración (galería de componentes + config de ejemplo)
 ```
 Dependencias (repo `https://repo.essential.gg/repository/maven-public`):
 - `gg.essential:elementa` (último estable) y `gg.essential:universalcraft-26.3-fabric` (verificar nombre exacto del artefacto y versión al montar el build).
