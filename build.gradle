@@ -4,7 +4,7 @@ plugins {
 }
 
 // -Pmc=<version> builds for another Minecraft version: gradle/versions/<version>.properties replaces the values of
-// gradle.properties, and the version gets a suffix (0.2.0+mc26.2) so both can be published side by side.
+// gradle.properties, and the version gets a suffix (0.2.1+mc26.2) so both can be published side by side.
 def defaultMinecraft = project.minecraft_version
 def targetMinecraft = findProperty('mc') ?: defaultMinecraft
 if (targetMinecraft != defaultMinecraft) {
@@ -51,6 +51,13 @@ loom.runs {
     testmodClient {
         client()
         source sourceSets.testmod
+    }
+    // ./gradlew runOverlayTest: checks popovers and lists in a real client, then closes it
+    overlayTest {
+        client()
+        source sourceSets.testmod
+        vmArg '-Dmwui.overlaytest=true'
+        runDir 'run/overlay-test'
     }
 }
 

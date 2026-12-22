@@ -35,15 +35,15 @@ For now MWUI is distributed through **Maven local** (the `.m2` folder in your us
 ./gradlew publishToMavenLocal
 ```
 
-This puts `dev.mwtty.mwui:mwui:0.2.0` in `~/.m2/repository/dev/mwtty/mwui/mwui/0.2.0/` (jar, sources and POM). Only projects **on that machine** can see it. To use it on another machine, run the same command there, or copy the jar and add it as a file (`implementation files('libs/mwui-0.2.0.jar')`).
+This puts `dev.mwtty.mwui:mwui:0.2.1` in `~/.m2/repository/dev/mwtty/mwui/mwui/0.2.1/` (jar, sources and POM). Only projects **on that machine** can see it. To use it on another machine, run the same command there, or copy the jar and add it as a file (`implementation files('libs/mwui-0.2.1.jar')`).
 
-The same sources also build for **Minecraft 26.2**, as `dev.mwtty.mwui:mwui:0.2.0+mc26.2`:
+The same sources also build for **Minecraft 26.2**, as `dev.mwtty.mwui:mwui:0.2.1+mc26.2`:
 
 ```powershell
 ./gradlew "-Pmc=26.2" publishToMavenLocal
 ```
 
-`-Pmc=26.2` works with every task (`build`, `runTestmodClient`...). In the examples below, a 26.2 mod uses these versions instead: MWUI `0.2.0+mc26.2`, Fabric API `0.161.2+26.2`, `universalcraft-26.2-fabric:555` and Mod Menu `20.0.5`.
+`-Pmc=26.2` works with every task (`build`, `runTestmodClient`...). In the examples below, a 26.2 mod uses these versions instead: MWUI `0.2.1+mc26.2`, Fabric API `0.161.2+26.2`, `universalcraft-26.2-fabric:555` and Mod Menu `20.0.5`.
 
 > The jar already contains Elementa and UniversalCraft. Your code still needs them **at compile time** (the components extend `UIComponent`), which is why they appear as dependencies in the examples below.
 
@@ -69,8 +69,8 @@ dependencies {
     implementation "net.fabricmc:fabric-language-kotlin:1.14.4+kotlin.2.5.0"
 
     // MWUI, packaged inside your jar (jar-in-jar)
-    implementation "dev.mwtty.mwui:mwui:0.2.0"
-    include "dev.mwtty.mwui:mwui:0.2.0"
+    implementation "dev.mwtty.mwui:mwui:0.2.1"
+    include "dev.mwtty.mwui:mwui:0.2.1"
 
     // Needed to compile against the components. They already travel inside MWUI's jar,
     // so compileOnly is enough (do not include them again).
@@ -113,7 +113,7 @@ Loom, the plugin that builds Fabric mods, only exists for Gradle, so **a Fabric 
     <dependency>
         <groupId>dev.mwtty.mwui</groupId>
         <artifactId>mwui</artifactId>
-        <version>0.2.0</version>
+        <version>0.2.1</version>
     </dependency>
 
     <!-- To compile against the components (they extend Elementa's UIComponent) -->
@@ -272,6 +272,9 @@ Dropdown<String> language = new Dropdown<>(List.of("es", "en", "fr"), "en")
 EnumCycler<String> level = new EnumCycler<>(List.of("Low", "Medium", "High"), "Medium");
 
 MultiSelect<String> tags = new MultiSelect<>(List.of("PvP", "PvE", "Events"), List.of("PvE"));
+
+// Items that arrive later: Dropdown and MultiSelect accept them at any time, also with the list open
+tags.setItems(List.of("PvP", "PvE", "Events", "Trading"));
 ```
 
 ### Numbers and ranges

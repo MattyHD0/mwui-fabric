@@ -12,7 +12,7 @@ import java.util.function.Function;
 
 /** Pick any number of items: the chosen ones show as removable chips, a dropdown adds from the rest. */
 public class MultiSelect<T> extends Stack {
-    private final List<T> all;
+    private List<T> all;
     private final Function<T, String> labeler;
     private final Observable<List<T>> value;
     private final VirtualFlow chips = new VirtualFlow(20f, (i, t) -> Chip.widthOf(text(i), true, t), this::chip);
@@ -41,6 +41,16 @@ public class MultiSelect<T> extends Stack {
 
     public Observable<List<T>> value() { return value; }
 
+    /**
+     * Replaces the items to choose from, also while the list is open (for example when they finish loading).
+     * The chosen ones are kept, even those that are not among the new items.
+     */
+    public MultiSelect<T> setItems(List<T> items) {
+        all = List.copyOf(items);
+        updateAdder();
+        return this;
+    }
+
     private void remove(T item) {
         List<T> next = new ArrayList<>(value.get());
         next.remove(item);
@@ -55,10 +65,13 @@ public class MultiSelect<T> extends Stack {
     }
 
     private void rebuild() {
-        List<T> selected = value.get();
+        updateAdder();
+        chips.reset(value.get().size());
+    }
+
+    private void updateAdder() {
         List<T> rest = new ArrayList<>(all);
-        rest.removeAll(new HashSet<>(selected));
+        rest.removeAll(new HashSet<>(value.get()));
         adder.setItems(rest);
-        chips.reset(selected.size());
     }
 }

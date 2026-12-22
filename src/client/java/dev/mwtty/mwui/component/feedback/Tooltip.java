@@ -14,6 +14,7 @@ public class Tooltip extends OverlayBox {
         placement(Placement.MANUAL);
         scrim(Scrim.NONE);
         closeOnEscape(false);
+        closeWithAnchor(true);
         padding(Tokens.SPACING_SM);
         radiusToken(Tokens.RADIUS_SM);
         fillToken(Tokens.SURFACE_VARIANT);

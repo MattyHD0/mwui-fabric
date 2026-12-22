@@ -57,7 +57,7 @@ public class ListEditor extends Stack {
                 editing = false;
             }
         });
-        Button up = small("^", () -> change(l -> { if (index > 0) java.util.Collections.swap(l, index, index - 1); }));
+        Button up = small("^", () -> change(l -> { if (index > 0 && index < l.size()) java.util.Collections.swap(l, index, index - 1); }));
         Button down = small("v", () -> change(l -> { if (index < l.size() - 1) java.util.Collections.swap(l, index, index + 1); }));
         Button remove = small("x", () -> change(l -> { if (index < l.size()) l.remove(index); }));
         up.setDisabled(index == 0);

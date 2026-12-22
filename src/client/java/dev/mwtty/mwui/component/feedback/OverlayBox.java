@@ -3,6 +3,7 @@ package dev.mwtty.mwui.component.feedback;
 import dev.mwtty.mwui.component.layout.Panel;
 import dev.mwtty.mwui.core.Animator;
 import dev.mwtty.mwui.core.Deferred;
+import dev.mwtty.mwui.core.FocusManager;
 import dev.mwtty.mwui.core.Overlays;
 import dev.mwtty.mwui.core.ThemeRoot;
 import dev.mwtty.mwui.theme.Colors;
@@ -10,6 +11,7 @@ import dev.mwtty.mwui.theme.Theme;
 import dev.mwtty.mwui.theme.Tokens;
 import gg.essential.elementa.UIComponent;
 import gg.essential.elementa.components.UIBlock;
+import gg.essential.elementa.components.Window;
 import gg.essential.elementa.constraints.ConstantColorConstraint;
 import gg.essential.elementa.constraints.PixelConstraint;
 import gg.essential.elementa.constraints.RelativeConstraint;
@@ -39,6 +41,7 @@ public class OverlayBox extends Panel {
     private Scrim scrimMode = Scrim.TRANSPARENT;
     private boolean dismissOnScrim = true;
     private boolean matchAnchorWidth;
+    private boolean closeWithAnchor;
     private float gap = 4f;
     private float manualX, manualY;
     private Runnable onClose = () -> {};
@@ -78,6 +81,12 @@ public class OverlayBox extends Panel {
     /** BELOW/ABOVE only: the box is as wide as its anchor. */
     public OverlayBox matchAnchorWidth(boolean match) { this.matchAnchorWidth = match; return this; }
 
+    /**
+     * Closes the overlay when its anchor (or anything above it) is removed from the screen. Always the case for
+     * BELOW/ABOVE, which cannot be placed without the anchor; off by default for the others.
+     */
+    public OverlayBox closeWithAnchor(boolean close) { this.closeWithAnchor = close; return this; }
+
     public OverlayBox gap(float gap) { this.gap = gap; return this; }
 
     public OverlayBox onClose(Runnable action) { this.onClose = action; return this; }
@@ -114,6 +123,10 @@ public class OverlayBox extends Panel {
         if (escCloses) host.pushOverlay(closer);
         Deferred.later(() -> {
             if (!open || host != next) return;
+            if (anchorLost()) { // removed between show() and now
+                close();
+                return;
+            }
             if (!attached) attach();
             appliedX = appliedY = appliedW = Float.NaN;
             shownAt = System.nanoTime();
@@ -191,6 +204,33 @@ public class OverlayBox extends Panel {
         } catch (IllegalStateException ignored) {
             // screen already closed
         }
+    }
+
+    /**
+     * True when this overlay depends on an anchor that is no longer on screen. Its position must not be read then:
+     * Elementa keeps the parent of a removed component, so the lookup of its siblings fails and takes the game down.
+     */
+    private boolean anchorLost() {
+        boolean needsAnchor = closeWithAnchor || matchAnchorWidth || placement == Placement.BELOW || placement == Placement.ABOVE;
+        return needsAnchor && !isOnScreen(anchor);
+    }
+
+    /** Whether {@code c} is reachable from its Window. Checks the children lists, as getParent() outlives removal. */
+    private static boolean isOnScreen(UIComponent c) {
+        while (!(c instanceof Window)) {
+            if (!c.getHasParent()) return false;
+            UIComponent parent = c.getParent();
+            if (parent == c || !parent.getChildren().contains(c)) return false;
+            c = parent;
+        }
+        return true;
+    }
+
+    /** The anchor went away with the overlay open: nothing inside may keep the keyboard. */
+    private void closeOrphan() {
+        FocusManager focus = host.getFocusManager();
+        if (focus.getFocused() != null && ownerOf(focus.getFocused()) == this) focus.clear();
+        close();
     }
 
     // ---- layout ----
@@ -326,10 +366,12 @@ public class OverlayBox extends Panel {
     protected void onFrame() {
         super.onFrame();
         if (host == null || !(open || exiting)) return;
+        boolean orphan = anchorLost();
+        if (orphan && open) closeOrphan();
         float p = progress();
         fade = p;
         if (slideIn && (p < 1f || exiting)) fadeTree(this);
-        reposition();
+        if (!orphan) reposition(); // otherwise it fades out where it was
         if (exiting && p <= 0f) {
             exiting = false;
             Deferred.later(() -> {

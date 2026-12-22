@@ -29,7 +29,7 @@ import java.util.function.Function;
 
 /**
  * Select box: click (or Enter / Down) opens a floating list, optionally with a search field. Keyboard:
- * Up/Down move, Enter picks, Esc closes. The selected item is {@link #value()} (null = nothing selected).
+ * Up/Down move, Enter picks, Esc closes, and typing goes to the search field. The selected item is {@link #value()} (null = nothing selected).
  */
 public class Dropdown<T> extends RoundedBox {
     private static final float ROW_H = 18f, SEARCH_H = 20f, SCROLLBAR_W = 8f;
@@ -85,8 +85,14 @@ public class Dropdown<T> extends RoundedBox {
         }
 
         popover.matchAnchorWidth(true);
-        popover.onShow(() -> { if (search != null) search.requestFocus(); });
-        popover.onClose(() -> refresh(true));
+        // The search field is not focused on open, which would hide its placeholder: typing moves there instead.
+        // Minecraft only sends typed characters while something has asked for text input.
+        popover.onShow(() -> { if (search != null) UKeyboard.INSTANCE.startTextInput(this); });
+        popover.onClose(() -> {
+            UKeyboard.INSTANCE.stopTextInput(this);
+            refresh(true);
+        });
+        onKeyTypeConsumer((ch, keyCode) -> typeToSearch(ch));
         list.getConstraints().setX(new PixelConstraint(0f));
         list.getConstraints().setWidth(new RelativeConstraint(1f));
         list.add(rows);
@@ -128,8 +134,15 @@ public class Dropdown<T> extends RoundedBox {
         return this;
     }
 
+    /** Replaces the items. If the list is open it is updated in place, keeping the search and the highlighted item. */
     public Dropdown<T> setItems(List<T> items) {
         this.items = new ArrayList<>(items);
+        if (popover.isOpen()) {
+            T current = highlight < shown.size() ? shown.get(highlight) : null;
+            rebuild(search != null ? search.getText() : "");
+            int kept = current != null ? shown.indexOf(current) : -1;
+            if (kept >= 0) highlight = kept;
+        }
         return this;
     }
 
@@ -192,8 +205,8 @@ public class Dropdown<T> extends RoundedBox {
     }
 
     private void pick(T item) {
+        closeList(); // first, so that listeners changing the items do not alter the list while it fades out
         value.set(item);
-        closeList();
     }
 
     private void moveHighlight(int delta) {
@@ -207,6 +220,14 @@ public class Dropdown<T> extends RoundedBox {
         float offset = list.scroll().getVerticalOffset();
         if (top + offset < 0f) list.scroll().scrollTo(0f, -top, true);
         else if (top + ROW_H + offset > view) list.scroll().scrollTo(0f, -(top + ROW_H - view), true);
+    }
+
+    /** A character typed with the list open and the focus still on the control: starts the search with it. */
+    private void typeToSearch(char ch) {
+        if (search == null || !popover.isOpen() || Character.isISOControl(ch)) return;
+        if (ch == ' ' && search.getText().isEmpty()) return; // the Space that opened the list
+        search.setText(search.getText() + ch);
+        search.requestFocus();
     }
 
     private void onListKey(int keyCode) {

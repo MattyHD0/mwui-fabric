@@ -61,7 +61,7 @@ Librería de componentes de configuración para mods de Minecraft (Fabric, **MC 
 ./gradlew build            # compila y pasa los tests (ThemeTest, ObservableTest)
 ./gradlew runTestmodClient # abre el cliente de prueba; en el juego: /mwui
 ```
-Al abrir `/mwui` el testmod escribe `run/mwui-layout.txt` (árbol de componentes con geometría). `/mwui theme` abre la demo de temas y `/mwui config` la pantalla de configuración generada. `./gradlew publishToMavenLocal` publica `dev.mwtty.mwui:mwui:0.2.0`. Con `"-Pmc=26.2"` cualquiera de estas tareas se hace para Minecraft 26.2 (`build/mc26.2/`, versión `0.2.0+mc26.2`); sus dependencias están en `gradle/versions/26.2.properties`. Uso de la librería: [README.md](README.md).
+Al abrir `/mwui` el testmod escribe `run/mwui-layout.txt` (árbol de componentes con geometría). `/mwui theme` abre la demo de temas y `/mwui config` la pantalla de configuración generada. `./gradlew publishToMavenLocal` publica `dev.mwtty.mwui:mwui:0.2.1`. Con `"-Pmc=26.2"` cualquiera de estas tareas se hace para Minecraft 26.2 (`build/mc26.2/`, versión `0.2.1+mc26.2`); sus dependencias están en `gradle/versions/26.2.properties`. Uso de la librería: [README.md](README.md).
 
 ## Pendiente conocido
 - Verificado: escalas GUI 1 a 4, búsqueda, Discard (no cierra), Done (vuelve al último valor válido) y Reset all de `/mwui config`, mensaje de validación, Esc.
