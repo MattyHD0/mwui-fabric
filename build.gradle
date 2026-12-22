@@ -3,7 +3,20 @@ plugins {
     id 'maven-publish'
 }
 
-version = project.mod_version
+// -Pmc=<version> builds for another Minecraft version: gradle/versions/<version>.properties replaces the values of
+// gradle.properties, and the version gets a suffix (0.2.0+mc26.2) so both can be published side by side.
+def defaultMinecraft = project.minecraft_version
+def targetMinecraft = findProperty('mc') ?: defaultMinecraft
+if (targetMinecraft != defaultMinecraft) {
+    def overrides = file("gradle/versions/${targetMinecraft}.properties")
+    if (!overrides.exists()) throw new GradleException("No gradle/versions/${targetMinecraft}.properties for -Pmc=${targetMinecraft}")
+    def values = new Properties()
+    overrides.withInputStream { values.load(it) }
+    values.each { key, value -> project.ext.set(key, value) }
+    layout.buildDirectory = layout.projectDirectory.dir("build/mc${targetMinecraft}")
+}
+
+version = targetMinecraft == defaultMinecraft ? project.mod_version : "${project.mod_version}+mc${targetMinecraft}"
 group = project.maven_group
 base { archivesName = project.archives_base_name }
 
@@ -72,8 +85,9 @@ tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 test { useJUnitPlatform() }
 
 processResources {
-    inputs.property 'version', project.version
-    filesMatching('fabric.mod.json') { expand 'version': project.version }
+    def values = [version: project.version, minecraft: project.minecraft_version]
+    inputs.properties values
+    filesMatching('fabric.mod.json') { expand values }
 }
 
 publishing {

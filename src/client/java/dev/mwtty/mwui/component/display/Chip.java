@@ -28,6 +28,14 @@ public class Chip extends RoundedBox {
         close = new Close();
     }
 
+    /** Width of a chip with this text, for laying chips out without creating them. */
+    public static float widthOf(String text, boolean removable, Theme t) {
+        return width(gg.essential.universal.UGraphics.getStringWidth(text) * t.get(Tokens.FONT_SCALE), removable)
+            + 2f * t.get(Tokens.BORDER_WIDTH);
+    }
+
+    private static float width(float label, boolean removable) { return 8f + label + (removable ? 4f + 14f + 3f : 8f); }
+
     public Chip setText(String text) { label.setText(text); return this; }
 
     /** Shows the remove button and runs {@code action} when it is clicked. */
@@ -57,7 +65,7 @@ public class Chip extends RoundedBox {
     @Override
     protected void onFrame() {
         super.onFrame();
-        float w = 8f + label.getWidth() + (onRemove != null ? 4f + 14f + 3f : 8f);
+        float w = width(label.getWidth(), onRemove != null);
         if (w == appliedWidth) return;
         appliedWidth = w;
         getConstraints().setWidth(new PixelConstraint(w + 2f * theme().get(Tokens.BORDER_WIDTH)));

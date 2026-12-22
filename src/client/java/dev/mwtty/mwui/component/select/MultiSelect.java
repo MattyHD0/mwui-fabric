@@ -1,11 +1,12 @@
 package dev.mwtty.mwui.component.select;
 
 import dev.mwtty.mwui.component.display.Chip;
-import dev.mwtty.mwui.component.layout.Flow;
+import dev.mwtty.mwui.component.layout.VirtualFlow;
 import dev.mwtty.mwui.component.layout.Stack;
 import dev.mwtty.mwui.state.Observable;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.function.Function;
 
@@ -14,7 +15,7 @@ public class MultiSelect<T> extends Stack {
     private final List<T> all;
     private final Function<T, String> labeler;
     private final Observable<List<T>> value;
-    private final Flow chips = new Flow();
+    private final VirtualFlow chips = new VirtualFlow(20f, (i, t) -> Chip.widthOf(text(i), true, t), this::chip);
     private final Dropdown<T> adder;
 
     public MultiSelect(List<T> items, List<T> initial) { this(items, initial, String::valueOf); }
@@ -46,17 +47,18 @@ public class MultiSelect<T> extends Stack {
         value.set(List.copyOf(next));
     }
 
+    private String text(int index) { return labeler.apply(value.get().get(index)); }
+
+    private Chip chip(int index) {
+        T item = value.get().get(index);
+        return new Chip(labeler.apply(item)).onRemove(() -> remove(item));
+    }
+
     private void rebuild() {
         List<T> selected = value.get();
         List<T> rest = new ArrayList<>(all);
-        rest.removeAll(selected);
+        rest.removeAll(new HashSet<>(selected));
         adder.setItems(rest);
-        chips.clearLater(() -> {
-            for (T item : selected) {
-                Chip chip = new Chip(labeler.apply(item));
-                chip.onRemove(() -> remove(item));
-                chips.add(chip);
-            }
-        });
+        chips.reset(selected.size());
     }
 }

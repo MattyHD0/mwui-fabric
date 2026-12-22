@@ -32,6 +32,10 @@ public abstract class MWComponent extends UIComponent {
     private boolean hovering, pressed, focused, disabled, focusable;
 
     protected MWComponent() {
+        // Once per frame for every component in the window, even ones Elementa skips drawing (a component that is
+        // still 0x0 is culled, so hooking extract/draw would leave it 0x0 forever). animationFrame() would do
+        // that too, but it runs about 240 times a second: several times per frame, and more the slower it gets.
+        addUpdateFunc((dt, dtMs) -> { frame(); return Unit.INSTANCE; });
         onMouseEnterRunnable(() -> { hovering = true; hoverSince = System.nanoTime(); stateChanged(); });
         onMouseLeaveRunnable(() -> { hovering = false; pressed = false; stateChanged(); });
         onMouseClickConsumer(e -> {
@@ -228,16 +232,6 @@ public abstract class MWComponent extends UIComponent {
 
     /** Per-frame hook, run after the theme is bound and before drawing (theme() is safe here). */
     protected void onFrame() {}
-
-    /**
-     * Runs every frame for every component in the window, even ones Elementa skips drawing (a component
-     * that is still 0x0 is culled, so hooking extract/draw would leave it 0x0 forever).
-     */
-    @Override
-    public void animationFrame() {
-        super.animationFrame();
-        frame();
-    }
 
     @Override
     public void draw(UMatrixStack matrixStack) {

@@ -5,7 +5,9 @@ import dev.mwtty.mwui.component.display.Label;
 import dev.mwtty.mwui.component.feedback.Popover;
 import dev.mwtty.mwui.component.input.TextInput;
 import dev.mwtty.mwui.component.layout.ScrollPanel;
+import dev.mwtty.mwui.component.layout.VirtualList;
 import dev.mwtty.mwui.core.Animator;
+import dev.mwtty.mwui.core.MWComponent;
 import dev.mwtty.mwui.core.RoundedBox;
 import dev.mwtty.mwui.state.Observable;
 import dev.mwtty.mwui.theme.Colors;
@@ -47,7 +49,9 @@ public class Dropdown<T> extends RoundedBox {
     /** Invisible block under the list, BOTTOM_MARGIN tall: the popover is as tall as its content, so this adds the bottom margin. */
     private final UIContainer tail = new UIContainer();
     private TextInput search;
-    private final List<Row> rows = new ArrayList<>();
+    /** Items that match the search, in list order. */
+    private List<T> shown = List.of();
+    private final VirtualList rows = new VirtualList(ROW_H, i -> new Row(shown.get(i), i));
     private int highlight;
     private float appliedHeight = Float.NaN;
 
@@ -85,6 +89,7 @@ public class Dropdown<T> extends RoundedBox {
         popover.onClose(() -> refresh(true));
         list.getConstraints().setX(new PixelConstraint(0f));
         list.getConstraints().setWidth(new RelativeConstraint(1f));
+        list.add(rows);
         popover.autoHeight();
         popover.body().addChild(list);
         tail.getConstraints().setX(new PixelConstraint(0f));
@@ -168,29 +173,22 @@ public class Dropdown<T> extends RoundedBox {
     }
 
     private void rebuild(String filter) {
-        list.scroll().clearChildren();
-        rows.clear();
         String q = filter == null ? "" : filter.toLowerCase(Locale.ROOT).trim();
         int selected = -1;
+        List<T> matches = new ArrayList<>();
         for (T item : items) {
             if (!q.isEmpty() && !labeler.apply(item).toLowerCase(Locale.ROOT).contains(q)) continue;
-            Row row = new Row(item, rows.size());
-            if (java.util.Objects.equals(item, value.get())) selected = rows.size();
-            rows.add(row);
-            list.scroll().addChild(row);
+            if (java.util.Objects.equals(item, value.get())) selected = matches.size();
+            matches.add(item);
         }
-        boolean scrolls = rows.size() > MAX_ROWS;
-        for (Row row : rows) {
-            row.getConstraints().setWidth(scrolls
-                ? Sizes.relativeMinus(SCROLLBAR_W)
-                : new RelativeConstraint(1f));
-        }
+        shown = matches;
+        highlight = Math.max(0, selected);
+        rows.reset(shown.size());
+        rows.getConstraints().setWidth(shown.size() > MAX_ROWS ? Sizes.relativeMinus(SCROLLBAR_W) : new RelativeConstraint(1f));
         list.getConstraints().setY(new PixelConstraint(search != null ? SEARCH_H + 4f : 0f));
-        float listH = Math.max(1, Math.min(rows.size(), MAX_ROWS)) * ROW_H;
+        float listH = Math.max(1, Math.min(shown.size(), MAX_ROWS)) * ROW_H;
         list.getConstraints().setHeight(new PixelConstraint(listH));
         tail.getConstraints().setY(new PixelConstraint((search != null ? SEARCH_H + 4f : 0f) + listH));
-        highlight = Math.max(0, selected);
-        if (!rows.isEmpty()) rows.get(highlight).refresh(false);
     }
 
     private void pick(T item) {
@@ -199,15 +197,13 @@ public class Dropdown<T> extends RoundedBox {
     }
 
     private void moveHighlight(int delta) {
-        if (rows.isEmpty()) return;
-        int next = Math.max(0, Math.min(rows.size() - 1, highlight + delta));
+        if (shown.isEmpty()) return;
+        int next = Math.max(0, Math.min(shown.size() - 1, highlight + delta));
         if (next == highlight) return;
-        int old = highlight;
         highlight = next;
-        rows.get(old).refresh(true);
-        rows.get(next).refresh(true);
+        rows.forEachVisible(r -> ((MWComponent) r).refresh(true));
         float top = next * ROW_H;
-        float view = Math.min(rows.size(), MAX_ROWS) * ROW_H;
+        float view = Math.min(shown.size(), MAX_ROWS) * ROW_H;
         float offset = list.scroll().getVerticalOffset();
         if (top + offset < 0f) list.scroll().scrollTo(0f, -top, true);
         else if (top + ROW_H + offset > view) list.scroll().scrollTo(0f, -(top + ROW_H - view), true);
@@ -216,7 +212,7 @@ public class Dropdown<T> extends RoundedBox {
     private void onListKey(int keyCode) {
         if (keyCode == UKeyboard.KEY_DOWN) moveHighlight(1);
         else if (keyCode == UKeyboard.KEY_UP) moveHighlight(-1);
-        else if (keyCode == UKeyboard.KEY_ENTER) { if (!rows.isEmpty()) pick(rows.get(highlight).item); }
+        else if (keyCode == UKeyboard.KEY_ENTER) { if (!shown.isEmpty()) pick(shown.get(highlight)); }
         else if (keyCode == UKeyboard.KEY_ESCAPE) closeList();
     }
 
@@ -230,7 +226,7 @@ public class Dropdown<T> extends RoundedBox {
 
     @Override
     protected void activate() {
-        if (popover.isOpen() && !rows.isEmpty()) pick(rows.get(highlight).item);
+        if (popover.isOpen() && !shown.isEmpty()) pick(shown.get(highlight));
         else open();
     }
 
@@ -288,7 +284,7 @@ public class Dropdown<T> extends RoundedBox {
             this.index = index;
             radiusToken(Tokens.RADIUS_SM);
             getConstraints().setX(new PixelConstraint(0f));
-            getConstraints().setY(new PixelConstraint(index * ROW_H));
+            getConstraints().setWidth(new RelativeConstraint(1f));
             getConstraints().setHeight(new PixelConstraint(ROW_H));
             fill(t -> highlight == this.index || isHovering() ? t.get(Tokens.SURFACE_VARIANT)
                 : isSelected() ? Colors.alpha(t.get(Tokens.PRIMARY), 0.18f)

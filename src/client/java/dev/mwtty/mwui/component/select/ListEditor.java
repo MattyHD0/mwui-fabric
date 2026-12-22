@@ -3,7 +3,8 @@ package dev.mwtty.mwui.component.select;
 import dev.mwtty.mwui.component.button.Button;
 import dev.mwtty.mwui.component.input.TextInput;
 import dev.mwtty.mwui.component.layout.Stack;
-import dev.mwtty.mwui.core.Deferred;
+import dev.mwtty.mwui.component.layout.VirtualList;
+import dev.mwtty.mwui.theme.Tokens;
 import dev.mwtty.mwui.state.Observable;
 import gg.essential.elementa.UIComponent;
 import gg.essential.elementa.constraints.PixelConstraint;
@@ -14,7 +15,7 @@ import java.util.List;
 /** Editable list of strings: edit in place, reorder with ^ and v, remove with x, add with a button. */
 public class ListEditor extends Stack {
     private final Observable<List<String>> value;
-    private final Stack rows = Stack.vertical().gap(4f);
+    private final VirtualList rows = new VirtualList(t -> t.get(Tokens.CONTROL_HEIGHT_MD), this::row).gap(4f);
     private boolean editing;
 
     public ListEditor(List<String> initial) {
@@ -31,8 +32,8 @@ public class ListEditor extends Stack {
             value.set(List.copyOf(next));
         });
         add(rows, addButton);
-        value.onChange(v -> { if (!editing) rebuild(); });
-        rebuild();
+        value.onChange(v -> { if (!editing) rows.reset(v.size()); });
+        rows.reset(initial.size());
     }
 
     public Observable<List<String>> value() { return value; }
@@ -43,19 +44,11 @@ public class ListEditor extends Stack {
         value.set(List.copyOf(next));
     }
 
-    /** Rows are replaced at the end of the tick: this runs from button clicks, mid-event. */
-    private void rebuild() {
-        List<String> items = value.get();
-        Deferred.later(() -> {
-            for (UIComponent c : new ArrayList<>(rows.getChildren())) rows.removeChild(c);
-            for (int i = 0; i < items.size(); i++) rows.add(row(i, items.get(i), items.size()));
-        });
-    }
-
-    private UIComponent row(int index, String text, int count) {
+    private UIComponent row(int index) {
+        int count = value.get().size();
         TextInput field = new TextInput("Value");
         field.getConstraints().setWidth(new PixelConstraint(130f));
-        field.setText(text);
+        field.setText(value.get().get(index));
         field.value().onChange(s -> {
             editing = true; // typing must not rebuild the rows (that would drop focus)
             try {

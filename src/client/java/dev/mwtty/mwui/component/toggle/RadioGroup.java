@@ -2,17 +2,18 @@ package dev.mwtty.mwui.component.toggle;
 
 import dev.mwtty.mwui.component.display.Label;
 import dev.mwtty.mwui.component.layout.Stack;
+import dev.mwtty.mwui.component.layout.VirtualList;
 import dev.mwtty.mwui.core.MWComponent;
 import dev.mwtty.mwui.core.RoundedBox;
 import dev.mwtty.mwui.state.Observable;
 import dev.mwtty.mwui.theme.Colors;
 import dev.mwtty.mwui.theme.Theme;
+import dev.mwtty.mwui.theme.Token;
 import dev.mwtty.mwui.theme.Tokens;
 import gg.essential.elementa.constraints.CenterConstraint;
 import gg.essential.elementa.constraints.PixelConstraint;
 
 import java.awt.Color;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
@@ -23,20 +24,32 @@ public class RadioGroup<T> extends Stack {
     private static final float DOT = 8f;
 
     private final Observable<T> value;
-    private final List<Radio> radios = new ArrayList<>();
+    private final VirtualList radios;
 
     public RadioGroup(List<T> items, T initial) { this(items, initial, String::valueOf); }
 
     public RadioGroup(List<T> items, T initial, Function<T, String> labeler) {
         super(Direction.VERTICAL);
-        gap(6f);
         this.value = Observable.of(initial);
-        for (T item : items) {
-            Radio r = new Radio(item, labeler.apply(item));
-            radios.add(r);
-            add(r);
-        }
-        value.onChange(v -> radios.forEach(r -> r.refresh(true)));
+        List<T> all = new java.util.ArrayList<>(items);
+        radios = new VirtualList(CIRCLE, i -> new Radio(all.get(i), labeler.apply(all.get(i))));
+        gap(6f);
+        radios.reset(all.size());
+        add(radios);
+        value.onChange(v -> radios.forEachVisible(r -> ((MWComponent) r).refresh(true)));
+    }
+
+    /** Space between the radio buttons. */
+    @Override
+    public Stack gap(float pixels) {
+        radios.gap(pixels);
+        return this;
+    }
+
+    @Override
+    public Stack gap(Token<Float> token) {
+        radios.gap(t -> t.get(token));
+        return this;
     }
 
     public Observable<T> value() { return value; }

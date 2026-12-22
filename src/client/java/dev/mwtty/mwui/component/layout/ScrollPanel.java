@@ -22,6 +22,13 @@ public class ScrollPanel extends MWComponent {
             super.restyle(t, animate);
             thumb.refresh(animate);
         }
+
+        /** Elementa places the bar with scroll offset / content height, which is NaN while the content is 0 px tall and would crash the draw. */
+        @Override
+        public float getTop() {
+            float top = super.getTop();
+            return Float.isNaN(top) ? ScrollPanel.this.getTop() : top;
+        }
     };
 
     /** Page scroll area: 8 px of padding keeps the first and last items off the edges. */

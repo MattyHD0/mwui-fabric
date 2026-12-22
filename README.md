@@ -1,6 +1,6 @@
 # MWUI
 
-A configuration component library for **Fabric** mods (Minecraft **26.3**, **Java 25**) with a modern, web-like look: rounded borders, animated hover and focus, soft shadows, fading overlays and an inheritable theme system. It is built on [Elementa](https://github.com/EssentialGG/Elementa) and includes value binding, JSON persistence and an automatically generated settings screen.
+A configuration component library for **Fabric** mods (Minecraft **26.3** and **26.2**, **Java 25**) with a modern, web-like look: rounded borders, animated hover and focus, soft shadows, fading overlays and an inheritable theme system. It is built on [Elementa](https://github.com/EssentialGG/Elementa) and includes value binding, JSON persistence and an automatically generated settings screen.
 
 > Client only. Elementa and UniversalCraft are bundled inside the jar (jar-in-jar), so players do not have to install them.
 
@@ -35,7 +35,15 @@ For now MWUI is distributed through **Maven local** (the `.m2` folder in your us
 ./gradlew publishToMavenLocal
 ```
 
-This puts `dev.mwtty.mwui:mwui:0.1.0` in `~/.m2/repository/dev/mwtty/mwui/mwui/0.1.0/` (jar, sources and POM). Only projects **on that machine** can see it. To use it on another machine, run the same command there, or copy the jar and add it as a file (`implementation files('libs/mwui-0.1.0.jar')`).
+This puts `dev.mwtty.mwui:mwui:0.2.0` in `~/.m2/repository/dev/mwtty/mwui/mwui/0.2.0/` (jar, sources and POM). Only projects **on that machine** can see it. To use it on another machine, run the same command there, or copy the jar and add it as a file (`implementation files('libs/mwui-0.2.0.jar')`).
+
+The same sources also build for **Minecraft 26.2**, as `dev.mwtty.mwui:mwui:0.2.0+mc26.2`:
+
+```powershell
+./gradlew "-Pmc=26.2" publishToMavenLocal
+```
+
+`-Pmc=26.2` works with every task (`build`, `runTestmodClient`...). In the examples below, a 26.2 mod uses these versions instead: MWUI `0.2.0+mc26.2`, Fabric API `0.161.2+26.2`, `universalcraft-26.2-fabric:555` and Mod Menu `20.0.5`.
 
 > The jar already contains Elementa and UniversalCraft. Your code still needs them **at compile time** (the components extend `UIComponent`), which is why they appear as dependencies in the examples below.
 
@@ -61,8 +69,8 @@ dependencies {
     implementation "net.fabricmc:fabric-language-kotlin:1.14.4+kotlin.2.5.0"
 
     // MWUI, packaged inside your jar (jar-in-jar)
-    implementation "dev.mwtty.mwui:mwui:0.1.0"
-    include "dev.mwtty.mwui:mwui:0.1.0"
+    implementation "dev.mwtty.mwui:mwui:0.2.0"
+    include "dev.mwtty.mwui:mwui:0.2.0"
 
     // Needed to compile against the components. They already travel inside MWUI's jar,
     // so compileOnly is enough (do not include them again).
@@ -105,7 +113,7 @@ Loom, the plugin that builds Fabric mods, only exists for Gradle, so **a Fabric 
     <dependency>
         <groupId>dev.mwtty.mwui</groupId>
         <artifactId>mwui</artifactId>
-        <version>0.1.0</version>
+        <version>0.2.0</version>
     </dependency>
 
     <!-- To compile against the components (they extend Elementa's UIComponent) -->
@@ -346,6 +354,10 @@ Grid grid = new Grid(3).gap(6f).add(b1, b2, b3, b4, b5);
 // Vertical scroll
 ScrollPanel list = new ScrollPanel();
 list.add(column);
+
+// Thousands of rows: only the visible ones exist as components (put it inside a ScrollPanel)
+VirtualList rows = new VirtualList(20f, i -> new Label(names.get(i))).gap(4f);
+rows.reset(names.size()); // call it again whenever the items change
 
 // Tabs
 Tabs tabs = new Tabs();

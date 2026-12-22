@@ -22,6 +22,9 @@ public class PixelRoundedRect extends UIComponent {
     private static final Map<Integer, float[][]> COVERAGE = new HashMap<>();
     /** One white corner mask per radius; its alpha is the coverage, tinted with the box colour when drawn. */
     private static final Map<Integer, ReleasedDynamicTexture> CORNERS = new HashMap<>();
+    /** Masks for the whole left edge of low boxes, by radius and height. */
+    private static final Map<Integer, ReleasedDynamicTexture> CAPS = new HashMap<>();
+    private static final int MAX_CAP_HEIGHT = 96;
     private static UGpuSampler sampler;
     private static boolean textureFailed;
 
@@ -49,7 +52,11 @@ public class PixelRoundedRect extends UIComponent {
         drawPerPixel(ex);
     }
 
-    /** 3 fills + 4 blits of a cached corner mask, however large the radius. */
+    /**
+     * Low boxes (most controls): 1 fill + 2 blits of a cached edge mask. Taller ones: 3 fills + 4 blits of a cached
+     * corner mask, which does not need a texture per height. The number of pieces matters because Elementa compares
+     * each one with all the others on screen to sort them into layers.
+     */
     private boolean drawTextured(ElementaExtractor ex) {
         Color c = getColor();
         if (c.getAlpha() == 0) return true;
@@ -63,11 +70,15 @@ public class PixelRoundedRect extends UIComponent {
             fill(ex, l, t, r, b, c);
             return true;
         }
-        ReleasedDynamicTexture tex = CORNERS.computeIfAbsent(rad, PixelRoundedRect::makeCorner);
-        if (sampler == null) {
-            sampler = UGpuSampler.Companion.get(UGpuSampler.AddressMode.CLAMP_TO_EDGE, UGpuSampler.AddressMode.CLAMP_TO_EDGE,
-                UGpuSampler.FilterMode.NEAREST, UGpuSampler.FilterMode.NEAREST, false);
+        if (h <= MAX_CAP_HEIGHT) {
+            var cap = CAPS.computeIfAbsent(rad << 16 | h, k -> makeCap(k >> 16, k & 0xFFFF)).getGpuTextureView();
+            if (r - l > 2 * rad) fill(ex, l + rad, t, r - rad, b, c);
+            ex.blit(l, t, l + rad, b, 0f, 0f, 1f, 1f, cap, sampler(), true, false, c);
+            ex.blit(r - rad, t, r, b, 1f, 0f, 0f, 1f, cap, sampler(), true, false, c);
+            return true;
         }
+        ReleasedDynamicTexture tex = CORNERS.computeIfAbsent(rad, PixelRoundedRect::makeCorner);
+        UGpuSampler sampler = sampler();
         fill(ex, l, t + rad, r, b - rad, c);          // middle band
         fill(ex, l + rad, t, r - rad, t + rad, c);    // top strip between the corners
         fill(ex, l + rad, b - rad, r - rad, b, c);    // bottom strip
@@ -77,6 +88,30 @@ public class PixelRoundedRect extends UIComponent {
         ex.blit(l, b - rad, l + rad, b, 0f, 1f, 1f, 0f, view, sampler, true, false, c);
         ex.blit(r - rad, b - rad, r, b, 1f, 1f, 0f, 0f, view, sampler, true, false, c);
         return true;
+    }
+
+    private static UGpuSampler sampler() {
+        if (sampler == null) {
+            sampler = UGpuSampler.Companion.get(UGpuSampler.AddressMode.CLAMP_TO_EDGE, UGpuSampler.AddressMode.CLAMP_TO_EDGE,
+                UGpuSampler.FilterMode.NEAREST, UGpuSampler.FilterMode.NEAREST, false);
+        }
+        return sampler;
+    }
+
+    /** Left edge of a box {@code h} pixels tall, both corners included. */
+    private static ReleasedDynamicTexture makeCap(int rad, int h) {
+        float[][] cov = coverage(rad);
+        NativeImage img = new NativeImage(rad, h, false);
+        for (int j = 0; j < h; j++) {
+            int row = Math.min(j, h - 1 - j);
+            for (int i = 0; i < rad; i++) {
+                int a = row < rad ? Math.round(cov[row][i] * 255f) : 255;
+                img.setPixel(i, j, (a << 24) | 0xFFFFFF);
+            }
+        }
+        ReleasedDynamicTexture tex = new ReleasedDynamicTexture(img);
+        tex.uploadTexture();
+        return tex;
     }
 
     private static ReleasedDynamicTexture makeCorner(int rad) {

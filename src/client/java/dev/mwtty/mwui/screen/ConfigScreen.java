@@ -157,10 +157,14 @@ public class ConfigScreen extends MWScreen {
         }
     }
 
-    private void done() {
+    private void done() { close(); }
+
+    /** Saves however the screen goes away: Done, Esc, or the game replacing it (death, portal, disconnect). */
+    @Override
+    public void onScreenClose() {
         revertInvalid();
         if (manager != null) manager.save();
-        close();
+        super.onScreenClose();
     }
 
     /** Puts every option back to the value it had when the screen opened; the screen stays open. */

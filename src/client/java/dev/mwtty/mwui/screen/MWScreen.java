@@ -1,7 +1,6 @@
 package dev.mwtty.mwui.screen;
 
 import dev.mwtty.mwui.core.MWComponent;
-import dev.mwtty.mwui.core.Deferred;
 import dev.mwtty.mwui.core.Screens;
 import dev.mwtty.mwui.core.ThemeRoot;
 import dev.mwtty.mwui.theme.Theme;
@@ -11,7 +10,6 @@ import gg.essential.elementa.WindowScreen;
 import gg.essential.elementa.constraints.PixelConstraint;
 import gg.essential.elementa.constraints.RelativeConstraint;
 import gg.essential.universal.UKeyboard;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 
 /**
@@ -27,6 +25,8 @@ public class MWScreen extends WindowScreen {
 
     public MWScreen(Theme theme, Screen parent) {
         super(ElementaVersion.V10);
+        // Always on since Minecraft 26.3, off by default before. MWUI only draws through it: without it the boxes are invisible.
+        setUseElementaRenderer(true);
         this.parent = parent;
         root = new ThemeRoot(theme);
         root.getConstraints().setX(new PixelConstraint(0f));
@@ -43,12 +43,16 @@ public class MWScreen extends WindowScreen {
 
     /** Returns to the parent screen (or the game) at the end of the tick, never mid-event. */
     public void close() {
-        if (parent == null) {
-            Screens.closeLater();
-        } else {
-            Deferred.later(() -> Minecraft.getInstance().setScreenAndShow(parent));
-        }
+        Screens.replaceLater(this, parent);
     }
+
+    /**
+     * Does not pause singleplayer: pausing makes the integrated server save the world every time the screen opens.
+     * Over a screen that already pauses (Mod Menu in the pause menu) the game stays paused, because resuming here
+     * would cause another save when going back to it.
+     */
+    @Override
+    public boolean isPauseScreen() { return parent != null && parent.isPauseScreen(); }
 
     @Override
     public void onKeyPressed(int keyCode, char typedChar, UKeyboard.Modifiers modifiers) {
