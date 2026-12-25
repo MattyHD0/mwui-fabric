@@ -28,13 +28,22 @@ public class Badge extends RoundedBox {
     public Badge(String text, Tone tone) {
         this.tone = tone;
         radiusToken(Tokens.RADIUS_FULL);
-        fill(t -> Colors.alpha(t.get(this.tone.color), 0.18f));
-        border(t -> Colors.alpha(t.get(this.tone.color), 0.45f));
+        // opaque: the fill is drawn over the border, and two translucent layers would add up
+        fill(t -> tint(t, this.tone, 0.18f));
+        border(t -> tint(t, this.tone, 0.45f));
         getConstraints().setHeight(new PixelConstraint(16f));
-        label = new Label(text).scale(0.85f).color(t -> t.get(this.tone.color));
+        label = new Label(text).scale(0.85f).color(t -> textColor(t, this.tone));
         label.getConstraints().setX(new CenterConstraint());
         label.getConstraints().setY(new CenterConstraint());
         content().addChild(label);
+    }
+
+    private static Color tint(Theme t, Tone tone, float amount) {
+        return Colors.mix(t.get(Tokens.SURFACE), t.get(tone.color), amount);
+    }
+
+    private static Color textColor(Theme t, Tone tone) {
+        return Colors.readable(t.get(tone.color), tint(t, tone, 0.18f), t.get(Tokens.TEXT));
     }
 
     public Badge setText(String text) { label.setText(text); return this; }

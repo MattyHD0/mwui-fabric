@@ -16,6 +16,7 @@ import dev.mwtty.mwui.core.Deferred;
 import dev.mwtty.mwui.core.Screens;
 import dev.mwtty.mwui.core.Sizes;
 import dev.mwtty.mwui.hud.ModHud;
+import dev.mwtty.mwui.theme.Colors;
 import dev.mwtty.mwui.theme.Theme;
 import dev.mwtty.mwui.theme.Themes;
 import dev.mwtty.mwui.theme.Tokens;
@@ -48,7 +49,8 @@ public class ConfigScreen extends MWScreen {
     private final Stack list = Stack.vertical().gap(8f);
     private final ScrollPanel scrollPanel = new ScrollPanel();
     private final Panel card = new Panel();
-    private final Label restartNote = new Label("").color(Tokens.WARNING);
+    private final Label restartNote = new Label("")
+        .color(t -> Colors.readable(t.get(Tokens.WARNING), t.get(Tokens.BACKGROUND), t.get(Tokens.TEXT)));
 
     /** @param manager used to save on Done; may be null if you persist some other way. */
     public static ConfigScreen of(ConfigSpec spec, ConfigManager manager, Screen parent) {

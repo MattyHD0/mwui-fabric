@@ -10,6 +10,7 @@ import dev.mwtty.mwui.config.Option;
 import dev.mwtty.mwui.core.MWComponent;
 import dev.mwtty.mwui.core.RoundedBox;
 import dev.mwtty.mwui.core.Sizes;
+import dev.mwtty.mwui.theme.Colors;
 import dev.mwtty.mwui.theme.Theme;
 import dev.mwtty.mwui.theme.Tokens;
 import gg.essential.elementa.constraints.CenterConstraint;
@@ -28,7 +29,8 @@ public class SettingRow extends RoundedBox {
     private final Button reset;
     private final Stack text = Stack.vertical().gap(3f);
     private final MWComponent control;
-    private final Label error = new Label("").color(Tokens.DANGER);
+    private final Label error = new Label("")
+        .color(t -> Colors.readable(t.get(Tokens.DANGER), t.get(Tokens.SURFACE), t.get(Tokens.TEXT)));
     private boolean errorShown;
     private float[] applied = new float[0];
 

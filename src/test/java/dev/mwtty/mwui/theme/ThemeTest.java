@@ -62,4 +62,26 @@ class ThemeTest {
             }
         });
     }
+
+    @Test
+    void contrastFollowsWcag() {
+        assertEquals(21.0, Colors.contrast(Color.BLACK, Color.WHITE), 0.01);
+        assertEquals(1.0, Colors.contrast(Color.RED, Color.RED), 0.01);
+        assertEquals(Color.BLACK, Colors.readable(Color.BLACK, Color.WHITE, Color.RED), "already readable: unchanged");
+    }
+
+    @Test
+    void statusTextCanBeReadInEveryTheme() {
+        List<Theme> themes = List.of(Themes.DARK, Themes.LIGHT, Themes.PASTEL_CLOUD, Themes.PASTEL_BLUSH, Themes.PASTEL_BUBBLE,
+            Themes.PASTEL_SMOKE, Themes.PASTEL_DUSK, Themes.ONYX, Themes.MINECRAFTLY);
+        for (Theme t : themes) {
+            for (Token<Color> tone : List.of(Tokens.TEXT_MUTED, Tokens.PRIMARY, Tokens.SUCCESS, Tokens.WARNING, Tokens.DANGER)) {
+                Color badge = Colors.mix(t.get(Tokens.SURFACE), t.get(tone), 0.18f);
+                for (Color background : List.of(badge, t.get(Tokens.SURFACE), t.get(Tokens.BACKGROUND))) {
+                    Color text = Colors.readable(t.get(tone), background, t.get(Tokens.TEXT));
+                    assertTrue(Colors.contrast(text, background) >= 4.5, "theme " + themes.indexOf(t) + ", " + tone + " on " + background);
+                }
+            }
+        }
+    }
 }

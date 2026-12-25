@@ -36,6 +36,30 @@ public final class Colors {
 
     public static Color darken(Color c, float amount) { return withAlphaOf(mix(c, Color.BLACK, amount), c); }
 
+    /** Contrast ratio of two opaque colors, from 1 to 21 (WCAG). Normal text needs 4.5. */
+    public static double contrast(Color a, Color b) {
+        double la = luminance(a), lb = luminance(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
+
+    /** {@code c} for text over {@code background}: moved towards {@code text} only as much as it takes to be read. */
+    public static Color readable(Color c, Color background, Color text) {
+        for (int i = 0; i < 20; i++) {
+            Color mixed = mix(c, text, i / 20f);
+            if (contrast(mixed, background) >= 4.5) return mixed;
+        }
+        return text;
+    }
+
+    private static double luminance(Color c) {
+        return 0.2126 * linear(c.getRed()) + 0.7152 * linear(c.getGreen()) + 0.0722 * linear(c.getBlue());
+    }
+
+    private static double linear(int channel) {
+        double v = channel / 255.0;
+        return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    }
+
     private static int lerp(int a, int b, float t) { return Math.round(a + (b - a) * t); }
 
     /** Keeps this color's rgb but takes the alpha of {@code src}. */
