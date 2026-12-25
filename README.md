@@ -35,15 +35,15 @@ For now MWUI is distributed through **Maven local** (the `.m2` folder in your us
 ./gradlew publishToMavenLocal
 ```
 
-This puts `dev.mwtty.mwui:mwui:0.2.1` in `~/.m2/repository/dev/mwtty/mwui/mwui/0.2.1/` (jar, sources and POM). Only projects **on that machine** can see it. To use it on another machine, run the same command there, or copy the jar and add it as a file (`implementation files('libs/mwui-0.2.1.jar')`).
+This puts `dev.mwtty.mwui:mwui:0.2.2` in `~/.m2/repository/dev/mwtty/mwui/mwui/0.2.2/` (jar, sources and POM). Only projects **on that machine** can see it. To use it on another machine, run the same command there, or copy the jar and add it as a file (`implementation files('libs/mwui-0.2.2.jar')`).
 
-The same sources also build for **Minecraft 26.2**, as `dev.mwtty.mwui:mwui:0.2.1+mc26.2`:
+The same sources also build for **Minecraft 26.2**, as `dev.mwtty.mwui:mwui:0.2.2+mc26.2`:
 
 ```powershell
 ./gradlew "-Pmc=26.2" publishToMavenLocal
 ```
 
-`-Pmc=26.2` works with every task (`build`, `runTestmodClient`...). In the examples below, a 26.2 mod uses these versions instead: MWUI `0.2.1+mc26.2`, Fabric API `0.161.2+26.2`, `universalcraft-26.2-fabric:555` and Mod Menu `20.0.5`.
+`-Pmc=26.2` works with every task (`build`, `runTestmodClient`...). In the examples below, a 26.2 mod uses these versions instead: MWUI `0.2.2+mc26.2`, Fabric API `0.161.2+26.2`, `universalcraft-26.2-fabric:555` and Mod Menu `20.0.5`.
 
 > The jar already contains Elementa and UniversalCraft. Your code still needs them **at compile time** (the components extend `UIComponent`), which is why they appear as dependencies in the examples below.
 
@@ -69,8 +69,8 @@ dependencies {
     implementation "net.fabricmc:fabric-language-kotlin:1.14.4+kotlin.2.5.0"
 
     // MWUI, packaged inside your jar (jar-in-jar)
-    implementation "dev.mwtty.mwui:mwui:0.2.1"
-    include "dev.mwtty.mwui:mwui:0.2.1"
+    implementation "dev.mwtty.mwui:mwui:0.2.2"
+    include "dev.mwtty.mwui:mwui:0.2.2"
 
     // Needed to compile against the components. They already travel inside MWUI's jar,
     // so compileOnly is enough (do not include them again).
@@ -113,7 +113,7 @@ Loom, the plugin that builds Fabric mods, only exists for Gradle, so **a Fabric 
     <dependency>
         <groupId>dev.mwtty.mwui</groupId>
         <artifactId>mwui</artifactId>
-        <version>0.2.1</version>
+        <version>0.2.2</version>
     </dependency>
 
     <!-- To compile against the components (they extend Elementa's UIComponent) -->
@@ -228,6 +228,12 @@ t.value().get();                              // read
 t.value().set(true);                          // write (notifies listeners)
 Runnable unsubscribe = t.value().onChange(v -> {});  // subscribe; call unsubscribe.run() to cancel
 t.value().link(otherObservable);              // bind two observables in both directions
+```
+
+A listener keeps everything it uses in memory for as long as the observable exists. When a component or screen listens to something that outlives it (an `Option`, a static `Observable`), pass it as the owner, so the listener goes away with it. Use the owner you get as an argument, not `this`:
+
+```java
+option.value().onChange(this, (self, v) -> self.update(v));
 ```
 
 ---
@@ -616,6 +622,8 @@ ControlRegistry.register(new ControlRegistry.Factory() {
 ```
 
 Later registrations take priority over MWUI's own.
+
+Options outlive the screen, so `MyTypeEditor` must listen to its option with `option.value().onChange(this, (self, v) -> ...)`. With the one-argument `onChange`, every screen ever opened would stay in memory.
 
 ---
 

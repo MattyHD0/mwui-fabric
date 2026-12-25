@@ -23,7 +23,9 @@ import java.util.function.Function;
 /**
  * Turns an {@link Option} into the component that edits it. The component is two-way bound to the option
  * (edits go through the option's sanitizer) and is disabled while the option's dependencies are not met.
- * Register your own {@link Factory} for custom types; later registrations win.
+ * Register your own {@link Factory} for custom types; later registrations win. Options outlive the components made
+ * for them, so a custom component must listen to its option with {@link Observable#onChange(Object,
+ * java.util.function.BiConsumer)}, or it is never freed.
  */
 public final class ControlRegistry {
     public interface Factory {
@@ -115,7 +117,7 @@ public final class ControlRegistry {
             @Override public boolean supports(Option<?> o) { return control.equals(controlOf(o)); }
             @Override public MWComponent create(Option<?> o) {
                 MWComponent c = b.build((Option<Object>) o);
-                o.enabled().onChange(e -> c.setDisabled(!e));
+                o.enabled().onChange(c, (control, e) -> control.setDisabled(!e));
                 c.setDisabled(!o.isEnabled());
                 return c;
             }
@@ -139,7 +141,8 @@ public final class ControlRegistry {
 
     private static <C> void bind(Option<Object> o, Observable<C> comp, Function<Object, C> to, Function<C, Object> from) {
         comp.set(to.apply(o.get()));
-        o.value().onChange(v -> comp.set(to.apply(v)));
+        // weak: the option outlives the component, which owns comp
+        o.value().onChange(comp, (target, v) -> target.set(to.apply(v)));
         comp.onChange(c -> o.set(from.apply(c)));
     }
 

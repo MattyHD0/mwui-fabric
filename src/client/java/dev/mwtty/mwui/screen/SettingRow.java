@@ -63,8 +63,9 @@ public class SettingRow extends RoundedBox {
         reset.getConstraints().setY(new CenterConstraint());
         content().addChild(reset);
 
-        option.value().onChange(v -> { syncState(); syncError(); });
-        option.enabled().onChange(e -> syncState());
+        // the option outlives the row, so its listeners must not hold it
+        option.value().onChange(this, (row, v) -> { row.syncState(); row.syncError(); });
+        option.enabled().onChange(this, (row, e) -> row.syncState());
         syncState();
         syncError();
     }

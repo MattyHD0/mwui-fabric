@@ -8,7 +8,10 @@ import dev.mwtty.mwui.component.input.TextInput;
 import dev.mwtty.mwui.component.layout.Stack;
 import dev.mwtty.mwui.component.select.Dropdown;
 import dev.mwtty.mwui.component.select.MultiSelect;
+import dev.mwtty.mwui.component.toggle.Toggle;
+import dev.mwtty.mwui.config.Option;
 import dev.mwtty.mwui.core.MWComponent;
+import dev.mwtty.mwui.screen.ConfigScreen;
 import dev.mwtty.mwui.screen.MWScreen;
 import dev.mwtty.mwui.theme.Themes;
 import gg.essential.elementa.UIComponent;
@@ -19,14 +22,16 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.awt.Color;
+import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.stream.IntStream;
 
 /**
- * What happens to an open popover when the screen changes under it, checked in a real client with
- * {@code ./gradlew runOverlayTest}. Each step runs a few ticks after the previous one.
+ * What happens to an open popover when the screen changes under it, and to config screens once closed, checked in a
+ * real client with {@code ./gradlew runOverlayTest}. Each step runs a few ticks after the previous one.
  */
 final class OverlayTest {
     private static final Logger LOG = LoggerFactory.getLogger("mwui-overlay-test");
@@ -136,6 +141,63 @@ final class OverlayTest {
             column.removeChild(group);
         });
         steps.add(() -> check(overlays() == 0, "popover detached"));
+
+        configScreens();
+    }
+
+    /** Closed config screens are freed although their options live on, and one that is shown again still follows them. */
+    private static void configScreens() {
+        MWScreen[] reopened = new MWScreen[1];
+        Option<Boolean> enabled = DemoSettings.spec().get("enabled");
+        steps.add(() -> {
+            test = "config screens";
+            LOG.info("OVERLAYTEST,running,{}", test);
+            show(reopened[0] = configScreen());
+        });
+        steps.add(() -> show(new MWScreen()));
+        steps.add(() -> {
+            System.gc();
+            enabled.set(!enabled.get());
+            show(reopened[0]);
+        });
+        steps.add(() -> {
+            check(find(screen.root(), Toggle.class).value().get().equals(enabled.get()), "reopened screen follows its options");
+            enabled.set(!enabled.get());
+            check(find(screen.root(), Toggle.class).value().get().equals(enabled.get()), "and keeps following them");
+            reopened[0] = null;
+        });
+
+        List<WeakReference<MWScreen>> closed = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            steps.add(() -> {
+                show(configScreen());
+                closed.add(new WeakReference<>(screen));
+            });
+        }
+        steps.add(() -> show(new MWScreen()));
+        steps.add(() -> {
+            for (int i = 0; i < 20 && alive(closed) > 0; i++) {
+                System.gc();
+                try {
+                    Thread.sleep(50);
+                } catch (InterruptedException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+            LOG.info("OVERLAYTEST,closed config screens still in memory,{} of {}", alive(closed), closed.size());
+            check(alive(closed) == 0, "closed config screens are freed");
+        });
+    }
+
+    private static MWScreen configScreen() { return ConfigScreen.of(DemoSettings.spec(), null, null); }
+
+    private static long alive(List<WeakReference<MWScreen>> screens) {
+        return screens.stream().filter(s -> s.get() != null).count();
+    }
+
+    private static void show(MWScreen next) {
+        screen = next;
+        Minecraft.getInstance().setScreenAndShow(next);
     }
 
     private static void removedWhileOpen(String name, MWComponent control) {

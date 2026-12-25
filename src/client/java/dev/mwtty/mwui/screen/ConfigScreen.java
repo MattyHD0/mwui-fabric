@@ -59,7 +59,8 @@ public class ConfigScreen extends MWScreen {
         for (Option<?> o : spec.options()) {
             snapshot.put(o, o.get());
             lastValid.put(o, o.get());
-            o.value().onChange(v -> { if (o.error() == null) lastValid.put(o, v); });
+            // the options outlive the screen: listeners on them must not hold it, or every opened screen stays in memory
+            o.value().onChange(this, (screen, v) -> { if (o.error() == null) screen.lastValid.put(o, v); });
         }
 
         Panel card = new Panel();
@@ -117,8 +118,8 @@ public class ConfigScreen extends MWScreen {
         sidebar.selected().onChange(i -> rebuild());
         search.value().onChange(s -> rebuild());
         for (Option<?> o : spec.options()) {
-            if (o.hidesWhenDisabled()) o.enabled().onChange(e -> rebuild());
-            if (o.requiresRestart()) o.value().onChange(v -> updateRestartNote());
+            if (o.hidesWhenDisabled()) o.enabled().onChange(this, (screen, e) -> screen.rebuild());
+            if (o.requiresRestart()) o.value().onChange(this, (screen, v) -> screen.updateRestartNote());
         }
         // Filled right now, not at the end of the tick: the scroll area divides by its content height, so an
         // empty list on the first frame gives NaN bounds and Elementa aborts the draw (crashing the game).
