@@ -21,6 +21,7 @@ public class TestModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         DemoHud.init();
+        if (Showcase.RUNNING) ShowcaseHud.init();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             LiteralArgumentBuilder<FabricClientCommandSource> root = ClientCommands.literal("mwui")
                 .executes(ctx -> open(() -> {

@@ -336,6 +336,29 @@ final class HudTest {
             main.resetLayout();
             mc.setScreenAndShow(null);
         });
+        step("one undo for a whole slider drag", () -> mc.setScreenAndShow(main.editor(null)));
+        then(() -> point(mc, vitals.left() + 5f, vitals.top() + 5f));
+        then(() -> {
+            button(mc, true);
+            button(mc, false);
+        });
+        clickGear(mc);
+        then(() -> {
+            onSlider(mc, 0.3f);
+            button(mc, true);
+        });
+        then(() -> onSlider(mc, 0.5f));
+        then(() -> onSlider(mc, 0.8f));
+        then(() -> {
+            button(mc, false);
+            check(vitals.placement().scale() > 2f, "the slider resizes: " + vitals.placement());
+        });
+        then(() -> {
+            key(mc, gg.essential.universal.UKeyboard.KEY_Z, com.mojang.blaze3d.platform.InputConstants.MOD_CONTROL);
+            near(vitals.placement().scale() * 100f, 100f, "size after one undo");
+            main.resetLayout();
+            mc.setScreenAndShow(null);
+        });
         step("from the settings screen", () -> mc.setScreenAndShow(
             dev.mwtty.mwui.screen.ConfigScreen.of(DemoSettings.spec(), DemoSettings.manager(), null).hud(main)));
         then(() -> shot(mc, "8-settings"));
@@ -356,8 +379,10 @@ final class HudTest {
 
     private static void then(Runnable action) { steps.add(action); }
 
-    private static void scroll(Minecraft mc) {
-        handler(mc, "onScroll", new Class<?>[] {long.class, double.class, double.class}, mc.getWindow().handle(), 0d, 1d);
+    private static void scroll(Minecraft mc) { scroll(mc, 1d); }
+
+    static void scroll(Minecraft mc, double by) {
+        handler(mc, "onScroll", new Class<?>[] {long.class, double.class, double.class}, mc.getWindow().handle(), 0d, by);
     }
 
     private static gg.essential.elementa.UIComponent editorRoot(Minecraft mc) {
@@ -374,6 +399,11 @@ final class HudTest {
             button(mc, true);
             button(mc, false);
         });
+    }
+
+    private static void onSlider(Minecraft mc, float fraction) {
+        float[] at = EditorDemo.onSlider(mc, fraction);
+        point(mc, at[0], at[1]);
     }
 
     /** The last switch of the editor's panel. */
@@ -397,7 +427,7 @@ final class HudTest {
         return last;
     }
 
-    private static void key(Minecraft mc, int key, int modifiers) {
+    static void key(Minecraft mc, int key, int modifiers) {
         mc.gui.screen().keyPressed(new net.minecraft.client.input.KeyEvent(key, key, modifiers));
     }
 
@@ -421,13 +451,13 @@ final class HudTest {
         point(mc, (c.getLeft() + c.getWidth() / 2f) * s, (c.getTop() + c.getHeight() / 2f) * s);
     }
 
-    private static void point(Minecraft mc, float x, float y) {
+    static void point(Minecraft mc, float x, float y) {
         double scale = mc.getWindow().getScreenWidth() / (double) screenW();
         mc.mouseHandler.xpos = x * scale;
         mc.mouseHandler.ypos = y * scale;
     }
 
-    private static void button(Minecraft mc, boolean down) {
+    static void button(Minecraft mc, boolean down) {
         handler(mc, "onButton", new Class<?>[] {long.class, MouseButtonInfo.class, int.class},
             mc.getWindow().handle(), new MouseButtonInfo(0, 0), down ? 1 : 0);
     }

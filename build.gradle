@@ -84,6 +84,16 @@ tasks.register('updateScreenshots', Copy) {
     dependsOn 'runShowcase'
     from 'run/showcase/screenshots'
     into 'docs/images'
+    finalizedBy 'hudGif'
+}
+
+// the frames that the showcase records of the HUD editor, as a GIF. Needs ffmpeg
+tasks.register('hudGif', Exec) {
+    description = 'Makes the GIF of the README from the last showcase.'
+    mustRunAfter 'runShowcase'
+    commandLine 'ffmpeg', '-y', '-v', 'error', '-framerate', '20', '-i', 'run/showcase/editor-demo/screenshots/%04d.png',
+        '-vf', 'fps=20,scale=800:-1:flags=area,split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle',
+        'docs/images/hud-editor.gif'
 }
 
 dependencies {

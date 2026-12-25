@@ -105,6 +105,9 @@ public class Slider extends MWComponent {
 
     public double getValue() { return value.get(); }
 
+    /** Whether the player is holding it with the mouse. */
+    public boolean isDragging() { return dragging; }
+
     public Slider setValue(double v) {
         value.set(snap(v));
         return this;

@@ -556,7 +556,7 @@ final class HudEditor extends MWScreen {
         @Override
         protected void onFrame() {
             super.onFrame();
-            if (scaleHeld && !mouseDown()) {
+            if (scaleHeld && !scale.isDragging()) {
                 scaleHeld = false;
                 sync(); // a group may have stopped before the slider did
             }
@@ -571,7 +571,5 @@ final class HudEditor extends MWScreen {
             // out of the way during a drag
             getConstraints().setY(new PixelConstraint(canvas.isDragging() ? screenH + 50f : atTop ? MARGIN : bottomY));
         }
-
-        private boolean mouseDown() { return Minecraft.getInstance().mouseHandler.isLeftPressed(); }
     }
 }
