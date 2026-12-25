@@ -83,8 +83,17 @@ tasks.register('updateScreenshots', Copy) {
     description = 'Takes the screenshots of the README in a real client.'
     dependsOn 'runShowcase'
     from 'run/showcase/screenshots'
+    exclude 'settings-*.png'
     into 'docs/images'
-    finalizedBy 'hudGif'
+    finalizedBy 'hudGif', 'settingsImage'
+}
+
+// the settings screen in four themes, as one image. Needs ffmpeg
+tasks.register('settingsImage', Exec) {
+    description = 'Puts together the settings screens of the last showcase.'
+    mustRunAfter 'runShowcase'
+    commandLine 'ffmpeg', '-y', '-v', 'error', '-framerate', '1', '-start_number', '1', '-i', 'run/showcase/screenshots/settings-%d.png',
+        '-vf', 'scale=1200:-1:flags=lanczos,tile=2x2', '-frames:v', '1', 'docs/images/settings.png'
 }
 
 // the frames that the showcase records of the HUD editor, as a GIF. Needs ffmpeg

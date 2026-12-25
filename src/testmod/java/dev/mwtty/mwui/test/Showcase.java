@@ -2,6 +2,10 @@ package dev.mwtty.mwui.test;
 
 import dev.mwtty.mwui.component.feedback.Toast;
 import dev.mwtty.mwui.component.feedback.Toasts;
+import dev.mwtty.mwui.config.ConfigSpec;
+import dev.mwtty.mwui.screen.ConfigScreen;
+import dev.mwtty.mwui.theme.Theme;
+import dev.mwtty.mwui.theme.Themes;
 import gg.essential.universal.UKeyboard;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -23,6 +27,7 @@ import org.slf4j.LoggerFactory;
 import java.io.File;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -39,6 +44,7 @@ final class Showcase {
     private static boolean pending = RUNNING, started, joining, recording;
     private static int wait = 40;
     private static final long SEED = Long.getLong("mwui.showcase.seed", 1L);
+    private static int settingsShots;
     private static GalleryScreen gallery;
 
     private Showcase() {}
@@ -98,6 +104,14 @@ final class Showcase {
             Toasts.show(gallery.root(), "Could not reach the server", Toast.Type.DANGER, 60f);
         });
         shot(mc, "overlays");
+
+        // one screen in four themes, which the settingsImage task puts together
+        for (Theme theme : List.of(Themes.DARK, Themes.PASTEL_BUBBLE, Themes.PASTEL_CLOUD, Themes.MINECRAFTLY)) {
+            ConfigSpec settings = ShowcaseSettings.create();
+            steps.add(() -> mc.setScreenAndShow(new ConfigScreen(settings, null, null, theme)));
+            steps.add(() -> settings.<Integer>get("distance").set(20)); // for the restart note
+            shot(mc, "settings-" + ++settingsShots);
+        }
 
         steps.add(() -> joinWorld(mc));
         steps.add(() -> { }); // runs as soon as the world is there, and the next one once it is drawn

@@ -12,7 +12,7 @@ A configuration component library for **Fabric** mods (Minecraft **26.3** and **
 
 ## Gallery
 
-Every component, live, from the [test mod](#running-the-testmod) (`/mwui`). Click a screenshot to see it in full size. There is one of the in-game overlays in [HUD overlays](#hud-overlays).
+Every component, live, from the [test mod](#running-the-testmod) (`/mwui`). Click a screenshot to see it in full size.
 
 <table>
   <tr>
@@ -28,6 +28,22 @@ Every component, live, from the [test mod](#running-the-testmod) (`/mwui`). Clic
     <td width="50%" align="center"><a href="docs/images/gallery-generated-config.png"><img src="docs/images/gallery-generated-config.png" alt="Gallery tab with the setting rows generated from annotations"></a><br><sub>Settings generated from an annotated class</sub></td>
   </tr>
 </table>
+
+### Generated settings screen
+
+[![The same generated settings screen in four themes: Dark, Pastel Bubble, Pastel Cloud and Minecraftly](docs/images/settings.png)](docs/images/settings.png)
+
+You describe the options and MWUI builds the screen, in any theme. Here in `DARK`, `PASTEL_BUBBLE`, `PASTEL_CLOUD` and `MINECRAFTLY`. **[Go to the settings documentation →](#configuration-generated-menus)**
+
+### HUD overlays and editor
+
+![Three overlays in game: coordinates, compass, health and food in the default theme, armor durability in Minecraftly and a quest with a button in Pastel Bubble](docs/images/hud.png)
+
+Three mods, each with its own overlay and theme: status, armor and quest. The code is in the [HUD examples](#hud-examples).
+
+![Moving, resizing, selecting and undoing in the HUD editor](docs/images/hud-editor.gif)
+
+Players arrange each overlay to their liking with the editor. **[Go to the HUD documentation →](#hud-overlays)**
 
 ---
 
@@ -461,10 +477,6 @@ modal.show(button);
 
 ## HUD overlays
 
-![Three overlays in game: coordinates, compass, health and food in the default theme, armor durability in Minecraftly and a quest with a button in Pastel Bubble](docs/images/hud.png)
-
-<p align="center"><em>Three mods, each with its own overlay and theme: status, armor and quest. The code is in the <a href="#hud-examples">examples</a>.</em></p>
-
 Each mod can have its own overlay on the game screen. Overlays are independent: each has its own theme, visibility rules, saved layout and editor, and an element that throws is turned off without affecting the rest.
 
 ```java
@@ -487,7 +499,7 @@ The component is passed as a supplier because Minecraft cannot create text yet w
 
 ### HUD examples
 
-The elements of the screenshot above. `mc` is `Minecraft.getInstance()`.
+The elements of the [screenshot at the top](#hud-overlays-and-editor). `mc` is `Minecraft.getInstance()`.
 
 **Bars that change color** when the value gets low, with text on them:
 
@@ -598,8 +610,6 @@ Elements only display by default. `HUD.add(...).interactive(true)` lets one use 
 ### Editor
 
 `HUD.openEditor()`, or `HUD.editor(parent)` for the `Screen`, lets the player arrange the elements of that mod:
-
-![Moving, resizing, selecting and undoing in the HUD editor](docs/images/hud-editor.gif)
 
 - Drag to move, with snapping to edges, centre and other elements (hold Shift to disable it).
 - Select several with Ctrl+click, a rectangle dragged from an empty spot, or Ctrl+A. They move, resize (keeping their proportions), hide and reset together.
@@ -802,7 +812,7 @@ Screen screen = ConfigScreen.of(MyConfig.SPEC, MyConfig.manager, parentScreen);
 Minecraft.getInstance().setScreenAndShow(screen);
 ```
 
-It includes a category sidebar, search, one row per option (name, description, restart notice, validation error message, control and Reset button), **Reset all** with confirmation, **Discard** and **Done**.
+It includes a category sidebar ([screenshot](#generated-settings-screen)), search, one row per option (name, description, restart notice, validation error message, control and Reset button), **Reset all** with confirmation, **Discard** and **Done**.
 
 - Changes apply **live**.
 - **Done** and **Esc** save and close; if an option is left with an invalid value, it goes back to its last valid value before saving.
