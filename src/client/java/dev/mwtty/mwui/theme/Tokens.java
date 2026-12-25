@@ -1,5 +1,6 @@
 package dev.mwtty.mwui.theme;
 
+import dev.mwtty.mwui.icon.IconSet;
 import gg.essential.elementa.constraints.animation.AnimationStrategy;
 import gg.essential.elementa.constraints.animation.Animations;
 
@@ -49,6 +50,9 @@ public final class Tokens {
     public static final Token<Float> CONTROL_HEIGHT_MD = Token.of("size.controlMd", 20f);
     public static final Token<Float> CONTROL_HEIGHT_LG = Token.of("size.controlLg", 26f);
     public static final Token<Float> FONT_SCALE = Token.of("font.scale", 1f);
+
+    // ---- icons ----
+    public static final Token<IconSet> ICONS = Token.of("icons.set", IconSet.MODERN);
 
     // ---- motion ----
     /** Seconds. 0 disables animations. */

@@ -1,44 +1,50 @@
 package dev.mwtty.mwui.component.display;
 
+import com.mojang.blaze3d.platform.NativeImage;
+import dev.mwtty.mwui.core.Animator;
 import dev.mwtty.mwui.core.MWComponent;
+import dev.mwtty.mwui.icon.IconSet;
+import dev.mwtty.mwui.icon.SvgShape;
 import dev.mwtty.mwui.theme.Theme;
 import dev.mwtty.mwui.theme.Token;
 import dev.mwtty.mwui.theme.Tokens;
+import gg.essential.elementa.constraints.AdditiveConstraint;
+import gg.essential.elementa.constraints.CenterConstraint;
 import gg.essential.elementa.constraints.PixelConstraint;
 import gg.essential.elementa.renderer.ElementaExtractor;
+import gg.essential.universal.render.UGpuSampler;
+import gg.essential.universal.utils.ReleasedDynamicTexture;
 
 import java.awt.Color;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
 import java.util.function.Function;
 
-/** Small pixel-art glyph (7x7 grid) tinted with a theme colour; sharp at any GUI scale. */
+/** Filled glyph tinted with a theme colour. Drawn from an SVG at the exact size in physical pixels, so it is sharp at any size and GUI scale. */
 public class Icon extends MWComponent {
+    /** Each one is an SVG in the {@link IconSet} of the theme. */
     public enum Glyph {
-        CHECK("0000000", "0000001", "0000010", "1000100", "0101000", "0010000", "0000000"),
-        CROSS("1000001", "0100010", "0010100", "0001000", "0010100", "0100010", "1000001"),
-        PLUS("0001000", "0001000", "0001000", "1111111", "0001000", "0001000", "0001000"),
-        MINUS("0000000", "0000000", "0000000", "1111111", "0000000", "0000000", "0000000"),
-        CHEVRON_DOWN("0000000", "0000000", "1000001", "0100010", "0010100", "0001000", "0000000"),
-        CHEVRON_UP("0000000", "0001000", "0010100", "0100010", "1000001", "0000000", "0000000"),
-        CHEVRON_LEFT("0000100", "0001000", "0010000", "0100000", "0010000", "0001000", "0000100"),
-        CHEVRON_RIGHT("0010000", "0001000", "0000100", "0000010", "0000100", "0001000", "0010000"),
-        SEARCH("0111000", "1000100", "1000100", "1000100", "0111110", "0000110", "0000011"),
-        INFO("0001000", "0000000", "0011000", "0001000", "0001000", "0001000", "0011100"),
-        WARNING("0001000", "0001000", "0001000", "0001000", "0001000", "0000000", "0001000");
+        CHECK, CROSS, PLUS, MINUS, CHEVRON_DOWN, CHEVRON_UP, CHEVRON_LEFT, CHEVRON_RIGHT, SEARCH, INFO, GEAR, WARNING;
 
-        final String[] rows;
-        Glyph(String... rows) { this.rows = rows; }
+        /** The file of this glyph in an {@link IconSet}, without extension. */
+        public String fileName() { return name().toLowerCase(Locale.ROOT); }
     }
 
-    public static final int GRID = 7;
+    private record MaskKey(SvgShape shape, int pixels) {}
+
+    /** One white mask per shape and size in pixels; its alpha is the coverage, tinted with the icon's colour when drawn. */
+    private static final Map<MaskKey, ReleasedDynamicTexture> MASKS = new HashMap<>();
+    private static UGpuSampler sampler;
 
     private Glyph glyph;
     private Function<Theme, Color> colorFn = t -> t.get(Tokens.TEXT);
-    private Color color = Color.WHITE;
+    private IconSet set = IconSet.MODERN;
     private final float size;
 
-    public Icon(Glyph glyph) { this(glyph, 7f); }
+    public Icon(Glyph glyph) { this(glyph, 8f); }
 
-    /** {@code size} is in GUI pixels; multiples of 7 stay perfectly crisp at every scale. */
+    /** {@code size} is the width and height in GUI pixels. */
     public Icon(Glyph glyph, float size) {
         this.glyph = glyph;
         this.size = size;
@@ -56,28 +62,45 @@ public class Icon extends MWComponent {
         return this;
     }
 
+    /** Centers it on the text it goes with: capitals are half a pixel above the middle of their line. */
+    public Icon besideText() {
+        getConstraints().setY(new AdditiveConstraint(new CenterConstraint(), new PixelConstraint(-0.5f)));
+        return this;
+    }
+
     @Override
-    protected void restyle(Theme t, boolean animate) { color = colorFn.apply(t); }
+    protected void restyle(Theme t, boolean animate) {
+        set = t.get(Tokens.ICONS);
+        Animator.color(this, colorFn.apply(t), t, animate);
+    }
 
     @Override
     public void extractComponent(ElementaExtractor ex) {
         super.extractComponent(ex);
+        Color c = getColor();
         float scale = ex.getGuiScale();
-        int cell = Math.max(1, Math.round(size / GRID * scale));
-        int total = cell * GRID;
-        int left = Math.round(getLeft() * scale) + (Math.round(size * scale) - total) / 2;
-        int top = Math.round(getTop() * scale) + (Math.round(size * scale) - total) / 2;
-        float fade = dev.mwtty.mwui.component.feedback.OverlayBox.fadeOf(this);
-        Color shown = fade >= 1f ? color : new Color(color.getRed(), color.getGreen(), color.getBlue(), Math.round(color.getAlpha() * fade));
-        for (int y = 0; y < GRID; y++) {
-            String row = glyph.rows[y];
-            int x = 0;
-            while (x < GRID) {
-                if (row.charAt(x) != '1') { x++; continue; }
-                int start = x;
-                while (x < GRID && row.charAt(x) == '1') x++;
-                ex.fill(left + start * cell, top + y * cell, left + x * cell, top + (y + 1) * cell, shown);
-            }
+        int pixels = Math.round(size * scale);
+        if (c.getAlpha() == 0 || pixels <= 0) return;
+        if (sampler == null) {
+            sampler = UGpuSampler.Companion.get(UGpuSampler.AddressMode.CLAMP_TO_EDGE, UGpuSampler.AddressMode.CLAMP_TO_EDGE,
+                UGpuSampler.FilterMode.NEAREST, UGpuSampler.FilterMode.NEAREST, false);
         }
+        SvgShape shape = set.shape(glyph.fileName());
+        int drawn = shape.drawnSize(pixels), inset = Math.floorDiv(pixels - drawn, 2);
+        var mask = MASKS.computeIfAbsent(new MaskKey(shape, drawn), Icon::makeMask);
+        int left = Math.round(getLeft() * scale) + inset, top = Math.round(getTop() * scale) + inset;
+        ex.blit(left, top, left + drawn, top + drawn, 0f, 0f, 1f, 1f, mask.getGpuTextureView(), sampler, true, false, c);
+    }
+
+    private static ReleasedDynamicTexture makeMask(MaskKey key) {
+        int pixels = key.pixels;
+        float[] coverage = key.shape.coverage(pixels);
+        NativeImage img = new NativeImage(pixels, pixels, false);
+        for (int i = 0; i < coverage.length; i++) {
+            img.setPixel(i % pixels, i / pixels, (Math.round(coverage[i] * 255f) << 24) | 0xFFFFFF);
+        }
+        ReleasedDynamicTexture tex = new ReleasedDynamicTexture(img);
+        tex.uploadTexture();
+        return tex;
     }
 }

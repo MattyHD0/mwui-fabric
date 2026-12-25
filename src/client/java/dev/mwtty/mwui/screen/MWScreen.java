@@ -23,8 +23,11 @@ public class MWScreen extends WindowScreen {
 
     public MWScreen() { this(Themes.DARK, null); }
 
-    public MWScreen(Theme theme, Screen parent) {
-        super(ElementaVersion.V10);
+    public MWScreen(Theme theme, Screen parent) { this(theme, parent, true); }
+
+    /** @param drawBackground false leaves out the blurred and darkened background, so the game stays visible behind */
+    protected MWScreen(Theme theme, Screen parent, boolean drawBackground) {
+        super(ElementaVersion.V10, true, drawBackground);
         // Always on since Minecraft 26.3, off by default before. MWUI only draws through it: without it the boxes are invisible.
         setUseElementaRenderer(true);
         this.parent = parent;

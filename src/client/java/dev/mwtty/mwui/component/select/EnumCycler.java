@@ -23,8 +23,8 @@ public class EnumCycler<T> extends RoundedBox {
     private final Function<T, String> labeler;
     private final Observable<T> value;
     private final Label label;
-    private final Icon left = new Icon(Icon.Glyph.CHEVRON_LEFT).color(Tokens.TEXT_MUTED);
-    private final Icon right = new Icon(Icon.Glyph.CHEVRON_RIGHT).color(Tokens.TEXT_MUTED);
+    private final Icon left = new Icon(Icon.Glyph.CHEVRON_LEFT, 9f).color(Tokens.TEXT_MUTED);
+    private final Icon right = new Icon(Icon.Glyph.CHEVRON_RIGHT, 9f).color(Tokens.TEXT_MUTED);
     private float appliedWidth = Float.NaN, appliedHeight = Float.NaN;
     private final float minWidth;
     private float pressX = Float.NaN;
@@ -42,9 +42,9 @@ public class EnumCycler<T> extends RoundedBox {
         label.getConstraints().setX(new CenterConstraint());
         label.getConstraints().setY(new CenterConstraint());
         left.getConstraints().setX(new PixelConstraint(5f));
-        left.getConstraints().setY(new CenterConstraint());
+        left.besideText();
         right.getConstraints().setX(new PixelConstraint(5f, true, false));
-        right.getConstraints().setY(new CenterConstraint());
+        right.besideText();
         content().addChild(label);
         content().addChild(left);
         content().addChild(right);

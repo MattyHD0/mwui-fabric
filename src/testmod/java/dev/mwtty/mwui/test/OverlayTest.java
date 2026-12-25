@@ -1,19 +1,29 @@
 package dev.mwtty.mwui.test;
 
 import dev.mwtty.mwui.component.color.ColorSwatch;
+import dev.mwtty.mwui.component.display.Chip;
+import dev.mwtty.mwui.component.display.Icon;
 import dev.mwtty.mwui.component.display.Label;
 import dev.mwtty.mwui.component.feedback.OverlayBox;
 import dev.mwtty.mwui.component.feedback.Tooltip;
+import dev.mwtty.mwui.component.input.NumberInput;
+import dev.mwtty.mwui.component.input.SearchBar;
 import dev.mwtty.mwui.component.input.TextInput;
+import dev.mwtty.mwui.component.layout.Collapsible;
 import dev.mwtty.mwui.component.layout.Stack;
 import dev.mwtty.mwui.component.select.Dropdown;
+import dev.mwtty.mwui.component.select.EnumCycler;
+import dev.mwtty.mwui.component.select.ListEditor;
 import dev.mwtty.mwui.component.select.MultiSelect;
+import dev.mwtty.mwui.component.toggle.Checkbox;
 import dev.mwtty.mwui.component.toggle.Toggle;
 import dev.mwtty.mwui.config.Option;
 import dev.mwtty.mwui.core.MWComponent;
+import dev.mwtty.mwui.icon.IconSet;
 import dev.mwtty.mwui.screen.ConfigScreen;
 import dev.mwtty.mwui.screen.MWScreen;
 import dev.mwtty.mwui.theme.Themes;
+import dev.mwtty.mwui.theme.Tokens;
 import gg.essential.elementa.UIComponent;
 import gg.essential.elementa.constraints.PixelConstraint;
 import gg.essential.universal.UKeyboard;
@@ -53,13 +63,9 @@ final class OverlayTest {
         wait = TICKS_PER_STEP;
         try {
             if (screen == null) {
+                LiveTests.useStandardScreen(mc);
                 addTests();
-                screen = new MWScreen(Themes.DARK, null);
-                column = Stack.vertical().gap(6f);
-                column.getConstraints().setX(new PixelConstraint(20f));
-                column.getConstraints().setY(new PixelConstraint(20f));
-                screen.root().addChild(column);
-                mc.setScreenAndShow(screen);
+                showColumn();
                 return;
             }
             check(mc.gui.screen() == screen && !screen.getWindow().getHasErrored(), "the screen keeps drawing");
@@ -76,7 +82,111 @@ final class OverlayTest {
         mc.stop();
     }
 
+    /** An empty screen with a column for the controls under test. */
+    private static void showColumn() {
+        MWScreen next = new MWScreen(Themes.DARK, null);
+        column = Stack.vertical().gap(6f);
+        column.getConstraints().setX(new PixelConstraint(20f));
+        column.getConstraints().setY(new PixelConstraint(20f));
+        next.root().addChild(column);
+        show(next);
+    }
+
+    /** Opens something and checks that nothing in it moves or changes size after it is first drawn. */
+    private static void steady(String name, Runnable open) {
+        steps.add(() -> {
+            test = "first frames of " + name;
+            LOG.info("OVERLAYTEST,running,{}", test);
+            FirstFrames.start();
+            open.run();
+        });
+        steps.add(() -> { });
+        steps.add(() -> {
+            List<String> changes = FirstFrames.stop();
+            changes.forEach(c -> LOG.info("OVERLAYTEST,flicker,{},{}", name, c));
+            check(changes.isEmpty(), changes.size() + " components flicker when they appear in " + name);
+            while (screen.root().closeTopOverlay()) { }
+        });
+        steps.add(() -> { });
+    }
+
+    private static void addFirstFrameTests() {
+        steady("gallery", () -> show(new GalleryScreen()));
+        steady("themes", () -> show(new ThemeDemoScreen()));
+        steady("config", () -> show(configScreen()));
+        steady("HUD editor", () -> show((MWScreen) DemoHud.MAIN.editor(null)));
+        Dropdown<String> plain = new Dropdown<>(FEW, "Banana"), search = new Dropdown<>(MANY, "Item 7").searchable(true);
+        MultiSelect<String> multi = new MultiSelect<>(FEW, List.of("Apple"));
+        ColorSwatch swatch = new ColorSwatch(Color.RED);
+        steady("controls", () -> {
+            MWScreen s = new MWScreen(Themes.DARK, null);
+            Stack all = Stack.vertical().gap(6f).add(plain, search, multi, swatch);
+            all.getConstraints().setX(new PixelConstraint(20f));
+            all.getConstraints().setY(new PixelConstraint(20f));
+            s.root().addChild(all);
+            show(s);
+        });
+        steady("dropdown list", () -> press(plain));
+        steady("search list", () -> press(search));
+        steady("multi select list", () -> press(adder(multi)));
+        steady("color picker", () -> press(swatch));
+        steady("tooltip", () -> new Tooltip("A hint about this").show(plain));
+        steady("toast", () -> dev.mwtty.mwui.component.feedback.Toasts.show(plain, "Saved", dev.mwtty.mwui.component.feedback.Toast.Type.SUCCESS, 1f));
+        steady("dialog", () -> dev.mwtty.mwui.component.feedback.Dialog.confirm(plain, "Delete", "This text is long enough to need a second line inside of the dialog box.", "Delete", true, () -> { }));
+        steady("items added later", () -> multi.value().set(List.of("Apple", "Banana", "Cherry")));
+    }
+
+    /** Every control with an icon, saved to run/overlay-test/screenshots/icons-*.png. */
+    private static void addIconShots() {
+        var themes = new java.util.LinkedHashMap<>(Themes.ALL);
+        themes.put("Dark minecraft", Themes.DARK.with(Tokens.ICONS, IconSet.MINECRAFT));
+        themes.put("Light minecraft", Themes.LIGHT.with(Tokens.ICONS, IconSet.MINECRAFT));
+        themes.forEach((name, theme) -> {
+            steps.add(() -> {
+                test = "icons in " + name;
+                show(iconScreen(theme));
+            });
+            steps.add(() -> { });
+            steps.add(() -> {
+                Minecraft mc = Minecraft.getInstance();
+                net.minecraft.client.Screenshot.grab(mc.gameDirectory, "icons-" + name.toLowerCase(java.util.Locale.ROOT).replace(' ', '-') + ".png",
+                    mc.gameRenderer.mainRenderTarget(), 1, message -> { });
+            });
+        });
+    }
+
+    private static MWScreen iconScreen(dev.mwtty.mwui.theme.Theme theme) {
+        MWScreen s = new MWScreen(theme, null);
+        Stack all = Stack.vertical().gap(6f);
+        for (float size : new float[] {8f, 15f, 24f}) {
+            Stack icons = Stack.horizontal().gap(6f);
+            for (Icon.Glyph g : Icon.Glyph.values()) icons.add(new Icon(g, size));
+            all.add(icons);
+        }
+        Checkbox off = new Checkbox("Disabled", true);
+        off.setDisabled(true);
+        TextInput field = new TextInput("address").icon(Icon.Glyph.SEARCH);
+        SearchBar search = new SearchBar();
+        search.setText("text");
+        all.add(Stack.horizontal().gap(8f).add(new Checkbox("On", true), new Checkbox("Off", false), new Checkbox("Some", false).setIndeterminate(true), off),
+            Stack.horizontal().gap(8f).add(new Dropdown<>(FEW, "Banana"), NumberInput.ofInt(0, 20, 12), new EnumCycler<>(FEW, "Apple")),
+            Stack.horizontal().gap(8f).add(field, search, new Chip("Chip").onRemove(() -> { })),
+            new ListEditor(FEW));
+        for (boolean open : new boolean[] {false, true}) {
+            Collapsible c = new Collapsible(open ? "Open" : "Closed", open);
+            c.getConstraints().setWidth(new PixelConstraint(120f));
+            all.add(c);
+        }
+        all.getConstraints().setX(new PixelConstraint(20f));
+        all.getConstraints().setY(new PixelConstraint(12f));
+        s.root().addChild(all);
+        return s;
+    }
+
     private static void addTests() {
+        addFirstFrameTests();
+        addIconShots();
+        steps.add(() -> showColumn());
         removedWhileOpen("dropdown", new Dropdown<>(FEW, null).searchable(true));
         removedWhileOpen("plain dropdown", new Dropdown<>(FEW, null));
         removedWhileOpen("color swatch", new ColorSwatch(Color.RED));

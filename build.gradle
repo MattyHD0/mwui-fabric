@@ -27,6 +27,7 @@ repositories {
 
 loom {
     splitEnvironmentSourceSets()
+    accessWidenerPath = file("src/main/resources/mwui.accesswidener")
     mods {
         mwui {
             sourceSet sourceSets.main
@@ -58,6 +59,15 @@ loom.runs {
         source sourceSets.testmod
         vmArg '-Dmwui.overlaytest=true'
         runDir 'run/overlay-test'
+        programArgs '--width', '1280', '--height', '720'
+    }
+    // ./gradlew runHudTest: the HUD overlays and their editor in a new world
+    hudTest {
+        client()
+        source sourceSets.testmod
+        vmArg '-Dmwui.hudtest=true'
+        runDir 'run/hud-test'
+        programArgs '--width', '1280', '--height', '720'
     }
 }
 

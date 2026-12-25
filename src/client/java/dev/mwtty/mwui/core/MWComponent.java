@@ -193,9 +193,47 @@ public abstract class MWComponent extends UIComponent {
 
     /** Called once per frame before this component is drawn: binds the theme, then {@link #onFrame()}. */
     private void frame() {
+        if (!measured) measureNew();
         bind();
         onFrame();
         if (tooltipText != null || tooltipView != null) tooltipTick();
+    }
+
+    /** Enough for a width to reach the text inside, the height it wraps to, and whatever adapts to that. */
+    private static final int MEASURE_PASSES = 3;
+    private boolean measured;
+
+    /**
+     * Elementa updates parents before their children, so a container that adapts to its children would be drawn once
+     * with sizes they do not have yet: a visible flicker. In a frame with new components, all of them and the
+     * containers around them are laid out first, from the inside out.
+     */
+    private void measureNew() {
+        var window = gg.essential.elementa.components.Window.Companion.of(this);
+        var pending = new java.util.LinkedHashSet<MWComponent>();
+        for (int i = 0; i < MEASURE_PASSES; i++) {
+            var found = new java.util.LinkedHashSet<MWComponent>();
+            if (collectNew(window, found)) { // a pass may add components, for example the rows of a list
+                found.addAll(pending);
+                pending = found;
+            }
+            for (MWComponent c : pending) {
+                c.bind();
+                c.onFrame();
+            }
+            window.invalidateCachedConstraints();
+        }
+    }
+
+    /** Adds the new components under {@code c}, and {@code c} itself if it has any. */
+    private static boolean collectNew(gg.essential.elementa.UIComponent c, java.util.Set<MWComponent> out) {
+        boolean any = false;
+        for (var child : c.getChildren()) any |= collectNew(child, out);
+        if (!(c instanceof MWComponent m)) return any;
+        any |= !m.measured;
+        m.measured = true;
+        if (any) out.add(m);
+        return any;
     }
 
     /** Shows {@code text} in a tooltip below this component after it has been hovered for a moment. */

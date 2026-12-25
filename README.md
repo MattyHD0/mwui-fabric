@@ -15,13 +15,14 @@ A configuration component library for **Fabric** mods (Minecraft **26.3** and **
 3. [Components](#components) and [usage examples](#component-examples)
 4. [Layout](#layout)
 5. [Overlays: tooltips, popovers, modals, toasts](#overlays)
-6. [Themes](#themes)
-7. [Configuration: generated menus](#configuration-generated-menus)
+6. [HUD overlays](#hud-overlays)
+7. [Themes](#themes)
+8. [Configuration: generated menus](#configuration-generated-menus)
    - [In code](#in-code) · [With annotations](#with-annotations) · [JSON file](#json-file)
    - [Automatic screen and Mod Menu](#automatic-screen-and-mod-menu)
    - [Custom controls](#custom-controls)
-8. [Writing your own components](#writing-your-own-components)
-9. [Running the testmod](#running-the-testmod)
+9. [Writing your own components](#writing-your-own-components)
+10. [Running the testmod](#running-the-testmod)
 
 ---
 
@@ -35,15 +36,15 @@ For now MWUI is distributed through **Maven local** (the `.m2` folder in your us
 ./gradlew publishToMavenLocal
 ```
 
-This puts `dev.mwtty.mwui:mwui:0.2.2` in `~/.m2/repository/dev/mwtty/mwui/mwui/0.2.2/` (jar, sources and POM). Only projects **on that machine** can see it. To use it on another machine, run the same command there, or copy the jar and add it as a file (`implementation files('libs/mwui-0.2.2.jar')`).
+This puts `dev.mwtty.mwui:mwui:0.3.0` in `~/.m2/repository/dev/mwtty/mwui/mwui/0.3.0/` (jar, sources and POM). Only projects **on that machine** can see it. To use it on another machine, run the same command there, or copy the jar and add it as a file (`implementation files('libs/mwui-0.3.0.jar')`).
 
-The same sources also build for **Minecraft 26.2**, as `dev.mwtty.mwui:mwui:0.2.2+mc26.2`:
+The same sources also build for **Minecraft 26.2**, as `dev.mwtty.mwui:mwui:0.3.0+mc26.2`:
 
 ```powershell
 ./gradlew "-Pmc=26.2" publishToMavenLocal
 ```
 
-`-Pmc=26.2` works with every task (`build`, `runTestmodClient`...). In the examples below, a 26.2 mod uses these versions instead: MWUI `0.2.2+mc26.2`, Fabric API `0.161.2+26.2`, `universalcraft-26.2-fabric:555` and Mod Menu `20.0.5`.
+`-Pmc=26.2` works with every task (`build`, `runTestmodClient`...). In the examples below, a 26.2 mod uses these versions instead: MWUI `0.3.0+mc26.2`, Fabric API `0.161.2+26.2`, `universalcraft-26.2-fabric:555` and Mod Menu `20.0.5`.
 
 > The jar already contains Elementa and UniversalCraft. Your code still needs them **at compile time** (the components extend `UIComponent`), which is why they appear as dependencies in the examples below.
 
@@ -69,8 +70,8 @@ dependencies {
     implementation "net.fabricmc:fabric-language-kotlin:1.14.4+kotlin.2.5.0"
 
     // MWUI, packaged inside your jar (jar-in-jar)
-    implementation "dev.mwtty.mwui:mwui:0.2.2"
-    include "dev.mwtty.mwui:mwui:0.2.2"
+    implementation "dev.mwtty.mwui:mwui:0.3.0"
+    include "dev.mwtty.mwui:mwui:0.3.0"
 
     // Needed to compile against the components. They already travel inside MWUI's jar,
     // so compileOnly is enough (do not include them again).
@@ -113,7 +114,7 @@ Loom, the plugin that builds Fabric mods, only exists for Gradle, so **a Fabric 
     <dependency>
         <groupId>dev.mwtty.mwui</groupId>
         <artifactId>mwui</artifactId>
-        <version>0.2.2</version>
+        <version>0.3.0</version>
     </dependency>
 
     <!-- To compile against the components (they extend Elementa's UIComponent) -->
@@ -250,7 +251,7 @@ option.value().onChange(this, (self, v) -> self.update(v));
 | Color | `ColorPicker`, `ColorSwatch` (opens the picker in a popover) |
 | Layout | `Panel`, `Stack`, `Flow`, `Grid`, `ScrollPanel`, `Tabs`, `Collapsible`, `Sidebar`, `Divider` |
 | Feedback | `Tooltip`, `Popover`, `Modal`, `Dialog`, `Toast`, `ProgressBar`, `Spinner` |
-| Display | `Label`, `Paragraph`, `Badge`, `Chip`, `Icon` (7x7 pixel glyphs) |
+| Display | `Label`, `Paragraph`, `Badge`, `Chip`, `Icon` (filled SVG glyphs) |
 
 All of them support `setDisabled(boolean)` and `.tooltip("text")`.
 
@@ -262,6 +263,7 @@ All of them support `setDisabled(boolean)` and `.tooltip("text")`.
 Button save   = new Button("Save").onClick(() -> System.out.println("saved"));
 Button delete = new Button("Delete", Button.Variant.DANGER).size(Button.Size.SM);
 Button grey   = new Button("Unavailable", Button.Variant.SECONDARY);
+Button add    = new Button("Add").icon(Icon.Glyph.PLUS);   // with an empty text, only the icon
 grey.setDisabled(true);
 
 // Segmented control and radio group with any value type
@@ -338,7 +340,7 @@ Label note  = Label.muted("Secondary text");
 Paragraph paragraph = new Paragraph("Text that wraps according to the available width.");
 Badge fresh = new Badge("New", Badge.Tone.WARNING);
 Chip tag = new Chip("favorite");                             // chip.remove() removes it
-Icon ok = new Icon(Icon.Glyph.CHECK, 14f);                   // multiples of 7 stay crisp
+Icon ok = new Icon(Icon.Glyph.CHECK, 14f);                   // any size, sharp at every GUI scale
 Spinner loading = new Spinner();
 ```
 
@@ -422,6 +424,75 @@ modal.show(button);
 
 ---
 
+## HUD overlays
+
+Each mod can have its own overlay on the game screen. Overlays are independent: each has its own theme, visibility rules, saved layout and editor, and an element that throws is turned off without affecting the rest.
+
+```java
+public final class MyModClient implements ClientModInitializer {
+    public static final ModHud HUD = ModHud.create("mymod"); // once per mod
+
+    @Override
+    public void onInitializeClient() {
+        Minecraft mc = Minecraft.getInstance();
+        HUD.add("info", HudAnchor.TOP_LEFT, 4, 4, () -> new HudPanel().add(
+            new LiveValue("FPS", () -> "" + mc.getFps(), 0.5f),
+            new Gauge(() -> mc.player.getHealth() / mc.player.getMaxHealth())
+                .color(Tokens.SUCCESS).below(0.3f, Tokens.DANGER)));
+        HUD.add("held", HudAnchor.BOTTOM_RIGHT, 4, 4, () -> new ItemView(() -> mc.player.getMainHandItem()));
+    }
+}
+```
+
+The component is passed as a supplier because Minecraft cannot create text yet while mods initialize; it is built when it is first drawn. The two numbers are the distance to the anchor. Pass a `HudPlacement(anchor, x, y, scale)` to give it a default size too.
+
+### Components
+
+Any MWUI component works, as long as it has a size of its own (not relative to its parent). These are made for the HUD:
+
+| Component | What it does |
+|---|---|
+| `LiveText(supplier[, seconds])` | Text that follows a value. `.shadow(true)` when it is drawn straight over the world |
+| `LiveValue(name, supplier[, seconds])` | Muted name and live value |
+| `Gauge(fraction)` | Animated bar: `.color`, `.below(0.3f, Tokens.DANGER)`, `.label(supplier)`, `.width` |
+| `ItemView(supplier)` | Item with count and durability: `.size(32)`, `.decorations(false)`. HUD only |
+| `HudPanel()` / `HudPanel.row()` | Translucent box that fits its content: `.opacity`, `.padding`, `.gap` |
+
+If a supplier of live text or of a gauge throws, the last value is kept and it is logged once. To draw something else with Minecraft's own graphics, implement `VanillaElement`; it is drawn over the MWUI components.
+
+`HUD.notify("Saved", Toast.Type.SUCCESS)` shows a notification. Those of several mods stack instead of overlapping.
+
+### Visibility
+
+By default an overlay behaves like the vanilla HUD: hidden with F1, and visible behind the chat, the inventory and other screens.
+
+| Method of `ModHud` | Default |
+|---|---|
+| `create(modId, HudLayer)`: `BEHIND_VANILLA`, `BELOW_CHAT`, `ABOVE_VANILLA` | `BELOW_CHAT` |
+| `visibleWhen(condition)` | always |
+| `visibleOver(screen -> ...)`: open screens it stays behind | all |
+| `visibleWhenGuiHidden(true)`: ignore F1 | `false` |
+| `visibleOverDebugScreen(false)`: hide it with F3 | `true` |
+| `setEnabled(false)` | enabled |
+
+`HudWidget`, which `add` returns, has its own `visibleWhen`.
+
+### Interactive elements
+
+Elements only display by default. `HUD.add(...).interactive(true)` lets one use the mouse while the chat is open; `HUD.interactiveOver(screen -> ...)` changes on which screens. Clicks on it do not reach the screen underneath. The keyboard always belongs to the open screen, so text fields do not work in a HUD.
+
+### Editor
+
+`HUD.openEditor()`, or `HUD.editor(parent)` for the `Screen`, lets the player arrange the elements of that mod:
+
+- Drag to move, with snapping to edges, centre and other elements (hold Shift to disable it).
+- Select several with Ctrl+click, a rectangle dragged from an empty spot, or Ctrl+A. They move, resize (keeping their proportions), hide and reset together.
+- Mouse wheel or slider to resize, arrow keys to nudge (Shift: 10 px), Ctrl+Z to undo.
+- The ⚙ button in the bottom right corner opens the panel with the size, a switch to hide elements, and buttons to reset one or all. Esc or "Done" goes back.
+- "Show hidden elements": turn it off so that the ones already hidden are neither drawn nor picked while you edit.
+
+Changes are saved in `config/<modid>-hud.json`. Element ids are the keys, so keep them between versions. `.movable(false)` fixes an element in place. To add an "Edit HUD" button to the generated settings screen, use `ConfigScreen.of(...).hud(HUD)` or `ModMenuSupport.screenFactory(spec, manager, HUD)`.
+
 ## Themes
 
 A `ThemeRoot` (which `MWScreen` already creates) defines the theme and all its descendants inherit it. There can be several, even nested.
@@ -454,9 +525,23 @@ Available tokens (`dev.mwtty.mwui.theme.Tokens`):
 - **Shape:** `RADIUS_SM/MD/LG/FULL`, `BORDER_WIDTH`, `FOCUS_RING_WIDTH`.
 - **Spacing:** `SPACING_XS/SM/MD/LG/XL`.
 - **Sizes:** `CONTROL_HEIGHT_SM/MD/LG`, `FONT_SCALE`.
+- **Icons:** `ICONS`, the `IconSet` that every icon is drawn from (see below).
 - **Animation:** `ANIM_DURATION`, `ANIM_STRATEGY`.
 
 Tokens are typed. You can define your own with `Token.of("mymod.something", defaultValue)` and read them with `theme.get(token)`. `Colors` offers `rgb`, `rgba`, `alpha`, `mix`, `lighten` and `darken`.
+
+### Icon sets
+
+A theme includes its icons: the `ICONS` token is a folder of SVG files, `IconSet.MODERN` by default. `IconSet.MINECRAFT` (pixel art) is also included. Changing it changes the icons of every control under that theme.
+
+```java
+Theme pixels = Themes.DARK.with(Tokens.ICONS, IconSet.MINECRAFT);
+Theme mine   = Themes.DARK.with(Tokens.ICONS, new IconSet("/assets/mymod/icons"));
+```
+
+The folder has one file per `Icon.Glyph`, in lower case: `check`, `cross`, `plus`, `minus`, `chevron_down`, `chevron_up`, `chevron_left`, `chevron_right`, `search`, `info`, `gear` and `warning` (`.svg`). Missing ones come from `IconSet.MODERN`. The files need a square `viewBox="0 0 N N"` and filled `<path>` elements with absolute `M L H V Q C Z` commands (nonzero fill; no strokes, transforms or other shapes). The colors of the file are ignored: the theme tints them. For pixel art add `shape-rendering="crispEdges"`, which keeps each unit of the viewBox a whole number of pixels (the icon is then drawn up to 1/8 larger, or smaller, than its size). Use the same viewBox for the whole set, so that all its pixels are the same size.
+
+Next to text, a heavy icon stands out more than the words. The controls draw icons 8 to 10 px tall, where the letters are 7 px tall with a 1 px stroke, so give `plus`, `minus` and `cross` a similar stroke. In your own components, `icon.besideText()` lines an icon up with the capitals.
 
 ---
 
@@ -687,6 +772,8 @@ The project includes a test mod with a gallery of all components:
 ```powershell
 ./gradlew build             # compiles and runs the tests
 ./gradlew runTestmodClient  # test client
+./gradlew runOverlayTest    # automatic in-game tests, at 1280x720 and GUI scale 2
+./gradlew runHudTest
 ```
 
 In game:
@@ -694,6 +781,7 @@ In game:
 - `/mwui` opens the gallery with all the components.
 - `/mwui theme` opens the theme demo.
 - `/mwui config` opens the generated settings screen. The testmod saves its configuration to `run/config/mwui-test.json`.
+- `/mwui hud` shows or hides two demo HUDs, and `/mwui hud edit` opens the editor of the first.
 - With Mod Menu, the settings button of "MWUI Test" opens the same screen.
 
 ---

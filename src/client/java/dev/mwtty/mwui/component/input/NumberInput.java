@@ -2,6 +2,7 @@ package dev.mwtty.mwui.component.input;
 
 import dev.mwtty.mwui.core.Sizes;
 import dev.mwtty.mwui.component.button.Button;
+import dev.mwtty.mwui.component.display.Icon;
 import dev.mwtty.mwui.core.MWComponent;
 import dev.mwtty.mwui.state.Observable;
 import dev.mwtty.mwui.theme.Theme;
@@ -21,8 +22,8 @@ public class NumberInput extends MWComponent {
     private final Observable<Double> value;
     private final double min, max, step;
     private final int decimals;
-    private final Button dec = new Button("-", Button.Variant.SECONDARY);
-    private final Button inc = new Button("+", Button.Variant.SECONDARY);
+    private final Button dec = new Button("", Button.Variant.SECONDARY).icon(Icon.Glyph.MINUS);
+    private final Button inc = new Button("", Button.Variant.SECONDARY).icon(Icon.Glyph.PLUS);
     private final TextInput field = new TextInput();
     private float appliedHeight = Float.NaN;
 

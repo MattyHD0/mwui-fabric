@@ -10,7 +10,7 @@ import gg.essential.elementa.constraints.PixelConstraint;
 
 import java.awt.Color;
 
-/** Pill-shaped tag; with {@link #onRemove} it shows a small "x" that removes it. */
+/** Pill-shaped tag; with {@link #onRemove} it shows a small cross that removes it. */
 public class Chip extends RoundedBox {
     private final Label label;
     private final Close close;
@@ -73,7 +73,7 @@ public class Chip extends RoundedBox {
     }
 
     private final class Close extends MWComponent {
-        private final Label x = new Label("x").color(t -> isHovering() ? t.get(Tokens.DANGER) : t.get(Tokens.TEXT_MUTED));
+        private final Icon x = new Icon(Icon.Glyph.CROSS).color(t -> isHovering() ? t.get(Tokens.DANGER) : t.get(Tokens.TEXT_MUTED));
 
         Close() {
             setFocusable(true);
@@ -81,7 +81,7 @@ public class Chip extends RoundedBox {
             getConstraints().setWidth(new PixelConstraint(14f));
             getConstraints().setHeight(new PixelConstraint(14f));
             x.getConstraints().setX(new CenterConstraint());
-            x.getConstraints().setY(new CenterConstraint());
+            x.besideText();
             addChild(x);
         }
 

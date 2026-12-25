@@ -32,6 +32,12 @@ public class ProgressBar extends RoundedBox {
 
     private static float clamp(float v) { return Math.max(0f, Math.min(1f, v)); }
 
+    /** Colour of the filled part (default {@code PRIMARY}); call {@code refresh} when what it depends on changes. */
+    public ProgressBar barColor(java.util.function.Function<Theme, java.awt.Color> color) {
+        bar.fill(color).border(color);
+        return this;
+    }
+
     /** Fraction in 0..1. */
     public Observable<Float> value() { return value; }
 

@@ -42,6 +42,9 @@ public class ThemeRoot extends UIContainer implements ThemeSource {
 
     public void removeOverlay(Runnable closer) { overlays.remove(closer); }
 
+    /** Whether a popover, dialog or other overlay that Esc would close is open. */
+    public boolean hasOpenOverlay() { return !overlays.isEmpty(); }
+
     /** Closes the topmost open overlay (popover, dialog, ...). @return false when none was open */
     public boolean closeTopOverlay() {
         Runnable top = overlays.peekLast();

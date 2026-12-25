@@ -117,9 +117,12 @@ public class RoundedBox extends MWComponent {
         applyGeometry();
     }
 
-    /** Radius is clamped to half the smaller side (so RADIUS_FULL gives a pill); the fill is inset by the border. */
+    /**
+     * The fill is inset by the border. The radius is limited to half the smaller side (so RADIUS_FULL gives a pill) when
+     * it is drawn, not here: a box that only learns its size in this frame would show square corners for one frame.
+     */
     private void applyGeometry() {
-        float r = Math.min(themeRadius, Math.min(getWidth(), getHeight()) / 2f);
+        float r = themeRadius;
         float bw = themeBorderWidth;
         if (r == appliedRadius && bw == appliedBorderWidth) return;
         appliedRadius = r;

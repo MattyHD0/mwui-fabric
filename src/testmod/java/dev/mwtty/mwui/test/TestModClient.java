@@ -12,7 +12,7 @@ import net.minecraft.client.gui.screens.Screen;
 import java.util.Locale;
 import java.util.function.Supplier;
 
-/** /mwui opens the component gallery, /mwui theme the theme demo, /mwui config the generated settings screen, /mwui stress the list benchmarks. */
+/** /mwui opens the component gallery, /mwui hud shows or hides the demo overlays (/mwui hud edit moves them), /mwui theme the theme demo, /mwui config the generated settings screen, /mwui stress the list benchmarks. */
 public class TestModClient implements ClientModInitializer {
     private static Supplier<Screen> pending;
     private static GalleryScreen gallery;
@@ -20,6 +20,7 @@ public class TestModClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        DemoHud.init();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             LiteralArgumentBuilder<FabricClientCommandSource> root = ClientCommands.literal("mwui")
                 .executes(ctx -> open(() -> {
@@ -29,13 +30,22 @@ public class TestModClient implements ClientModInitializer {
                 }))
                 .then(ClientCommands.literal("theme").executes(ctx -> open(ThemeDemoScreen::new)))
                 .then(ClientCommands.literal("config").executes(ctx -> open(() ->
-                    dev.mwtty.mwui.screen.ConfigScreen.of(DemoSettings.spec(), DemoSettings.manager(), null))))
+                    dev.mwtty.mwui.screen.ConfigScreen.of(DemoSettings.spec(), DemoSettings.manager(), null).hud(DemoHud.MAIN))))
+                .then(ClientCommands.literal("hud")
+                    .executes(ctx -> {
+                        boolean on = !DemoHud.MAIN.isEnabled();
+                        DemoHud.MAIN.setEnabled(on);
+                        DemoHud.OTHER.setEnabled(on);
+                        return 1;
+                    })
+                    .then(ClientCommands.literal("edit").executes(ctx -> { DemoHud.MAIN.openEditor(); return 1; })))
                 .then(stress());
             dispatcher.register(root);
         });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             StressBench.tick(mc);
             OverlayTest.tick(mc);
+            HudTest.tick(mc);
             if (gallery != null && --dumpCountdown == 0) {
                 LayoutDump.write(gallery.getWindow(), java.nio.file.Path.of("mwui-layout.txt"));
             }

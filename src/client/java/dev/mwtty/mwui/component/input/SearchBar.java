@@ -1,6 +1,6 @@
 package dev.mwtty.mwui.component.input;
 
-import dev.mwtty.mwui.component.display.Label;
+import dev.mwtty.mwui.component.display.Icon;
 import dev.mwtty.mwui.core.MWComponent;
 import dev.mwtty.mwui.core.Sizes;
 import dev.mwtty.mwui.theme.Theme;
@@ -8,7 +8,7 @@ import dev.mwtty.mwui.theme.Tokens;
 import gg.essential.elementa.constraints.CenterConstraint;
 import gg.essential.elementa.constraints.PixelConstraint;
 
-/** A {@link TextInput} for filtering: placeholder "Search..." and a small x that clears it. */
+/** A {@link TextInput} for filtering: placeholder "Search..." and a small cross that clears it. */
 public class SearchBar extends TextInput {
     private final Clear clear = new Clear();
     private boolean shown;
@@ -31,13 +31,13 @@ public class SearchBar extends TextInput {
     }
 
     private final class Clear extends MWComponent {
-        private final Label x = new Label("x").color(t -> isHovering() ? t.get(Tokens.TEXT) : t.get(Tokens.TEXT_MUTED));
+        private final Icon x = new Icon(Icon.Glyph.CROSS).color(t -> isHovering() ? t.get(Tokens.TEXT) : t.get(Tokens.TEXT_MUTED));
 
         Clear() {
             getConstraints().setWidth(new PixelConstraint(14f));
             getConstraints().setHeight(new PixelConstraint(14f));
             x.getConstraints().setX(new CenterConstraint());
-            x.getConstraints().setY(new CenterConstraint());
+            x.besideText();
             addChild(x);
         }
 

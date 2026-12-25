@@ -1,6 +1,7 @@
 package dev.mwtty.mwui.component.select;
 
 import dev.mwtty.mwui.component.button.Button;
+import dev.mwtty.mwui.component.display.Icon;
 import dev.mwtty.mwui.component.input.TextInput;
 import dev.mwtty.mwui.component.layout.Stack;
 import dev.mwtty.mwui.component.layout.VirtualList;
@@ -12,7 +13,7 @@ import gg.essential.elementa.constraints.PixelConstraint;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Editable list of strings: edit in place, reorder with ^ and v, remove with x, add with a button. */
+/** Editable list of strings: edit in place, with buttons to reorder, remove and add. */
 public class ListEditor extends Stack {
     private final Observable<List<String>> value;
     private final VirtualList rows = new VirtualList(t -> t.get(Tokens.CONTROL_HEIGHT_MD), this::row).gap(4f);
@@ -26,7 +27,7 @@ public class ListEditor extends Stack {
         getConstraints().setWidth(new gg.essential.elementa.constraints.ChildBasedMaxSizeConstraint());
         rows.getConstraints().setWidth(new gg.essential.elementa.constraints.ChildBasedMaxSizeConstraint());
         value = Observable.of(List.copyOf(initial));
-        Button addButton = new Button("+ Add", Button.Variant.OUTLINE).size(Button.Size.SM).onClick(() -> {
+        Button addButton = new Button("Add", Button.Variant.OUTLINE).icon(Icon.Glyph.PLUS).size(Button.Size.SM).onClick(() -> {
             List<String> next = new ArrayList<>(value.get());
             next.add("");
             value.set(List.copyOf(next));
@@ -57,9 +58,9 @@ public class ListEditor extends Stack {
                 editing = false;
             }
         });
-        Button up = small("^", () -> change(l -> { if (index > 0 && index < l.size()) java.util.Collections.swap(l, index, index - 1); }));
-        Button down = small("v", () -> change(l -> { if (index < l.size() - 1) java.util.Collections.swap(l, index, index + 1); }));
-        Button remove = small("x", () -> change(l -> { if (index < l.size()) l.remove(index); }));
+        Button up = small(Icon.Glyph.CHEVRON_UP, () -> change(l -> { if (index > 0 && index < l.size()) java.util.Collections.swap(l, index, index - 1); }));
+        Button down = small(Icon.Glyph.CHEVRON_DOWN, () -> change(l -> { if (index < l.size() - 1) java.util.Collections.swap(l, index, index + 1); }));
+        Button remove = small(Icon.Glyph.CROSS, () -> change(l -> { if (index < l.size()) l.remove(index); }));
         up.setDisabled(index == 0);
         down.setDisabled(index == count - 1);
         Stack r = Stack.horizontal().gap(4f);
@@ -67,7 +68,7 @@ public class ListEditor extends Stack {
         return r;
     }
 
-    private static Button small(String text, Runnable action) {
-        return new Button(text, Button.Variant.GHOST).size(Button.Size.SM).onClick(action);
+    private static Button small(Icon.Glyph icon, Runnable action) {
+        return new Button("", Button.Variant.GHOST).icon(icon).size(Button.Size.SM).onClick(action);
     }
 }

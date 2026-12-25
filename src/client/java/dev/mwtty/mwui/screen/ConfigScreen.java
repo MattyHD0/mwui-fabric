@@ -13,7 +13,9 @@ import dev.mwtty.mwui.config.ConfigManager;
 import dev.mwtty.mwui.config.ConfigSpec;
 import dev.mwtty.mwui.config.Option;
 import dev.mwtty.mwui.core.Deferred;
+import dev.mwtty.mwui.core.Screens;
 import dev.mwtty.mwui.core.Sizes;
+import dev.mwtty.mwui.hud.ModHud;
 import dev.mwtty.mwui.theme.Theme;
 import dev.mwtty.mwui.theme.Themes;
 import dev.mwtty.mwui.theme.Tokens;
@@ -45,6 +47,7 @@ public class ConfigScreen extends MWScreen {
     private final SearchBar search = new SearchBar();
     private final Stack list = Stack.vertical().gap(8f);
     private final ScrollPanel scrollPanel = new ScrollPanel();
+    private final Panel card = new Panel();
     private final Label restartNote = new Label("").color(Tokens.WARNING);
 
     /** @param manager used to save on Done; may be null if you persist some other way. */
@@ -63,7 +66,6 @@ public class ConfigScreen extends MWScreen {
             o.value().onChange(this, (screen, v) -> { if (o.error() == null) screen.lastValid.put(o, v); });
         }
 
-        Panel card = new Panel();
         card.shadow(true);
         card.getConstraints().setX(new gg.essential.elementa.constraints.CenterConstraint());
         card.getConstraints().setY(new gg.essential.elementa.constraints.CenterConstraint());
@@ -124,6 +126,16 @@ public class ConfigScreen extends MWScreen {
         // Filled right now, not at the end of the tick: the scroll area divides by its content height, so an
         // empty list on the first frame gives NaN bounds and Elementa aborts the draw (crashing the game).
         apply(build());
+    }
+
+    /** Adds a button that opens the editor of the mod's HUD and comes back here afterwards. */
+    public ConfigScreen hud(ModHud hud) {
+        Button edit = new Button("Edit HUD", Button.Variant.OUTLINE).size(Button.Size.SM)
+            .onClick(() -> Screens.replaceLater(this, hud.editor(this)));
+        edit.getConstraints().setX(new PixelConstraint(0f, true, false));
+        edit.getConstraints().setY(new PixelConstraint(0f));
+        card.add(edit);
+        return this;
     }
 
     /** The category column takes 28% of the card (96 to 150 px), so narrow windows keep room for the rows. */

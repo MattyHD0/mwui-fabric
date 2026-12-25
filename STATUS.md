@@ -50,8 +50,19 @@ Librería de componentes de configuración para mods de Minecraft (Fabric, **MC 
 12. (Hipótesis, sin confirmar) Un `ScrollPanel` con contenido de altura 0 en el primer fotograma da límites NaN (`Cannot round NaN value`) y Elementa aborta el dibujo; `ConfigScreen` rellena la lista al construirse en vez de diferirlo. Si reaparece, mirar primero el primer `STDERR` de `run/logs/latest.log`.
 13. Las pantallas deben probarse con escala de GUI 3 y 4 (ventana de ~640 y ~480 px): reservas fijas de ancho dejan el texto en una columna de un carácter. `SettingRow` apila el control bajo el texto si no cabe al lado, y `ConfigScreen` reduce la columna de categorías (96–150 px).
 
+14. Elementa actualiza al padre antes que a los hijos: un contenedor que mide a sus hijos en `onFrame` se dibujaría un fotograma con tamaños sin calcular (parpadeo). `MWComponent.measureNew()` mide los componentes nuevos de dentro afuera antes de dibujar, y `RoundedBox` no limita el radio con un tamaño aún desconocido. `runOverlayTest` lo comprueba (`FirstFrames`).
+
+## HUD por mod (0.3.0)
+- Paquete `hud/`: `ModHud` (uno por mod), `HudWidget` (cada elemento tiene su `Window` y su `ThemeRoot`), `HudEditor`, `HudInput`. Componentes en `component/hud/`.
+- Los elementos se crean con un `Supplier`: durante la inicialización del mod Minecraft aún no tiene fuentes y `UIText` falla con "font must not be null".
+- `ScissorEffect` de Elementa usa la escala del juego y no `getGuiScale()`: `ScaledExtractor` multiplica el recorte por la escala del elemento.
+- Los objetos se dibujan sobre la textura del overlay; por eso las listas abiertas y las notificaciones van en una segunda capa.
+- Si un componente falla al dibujarse, Elementa además escribe un aviso en el chat y cierra la pantalla abierta; no se puede evitar desde MWUI.
+- `mwui.accesswidener` abre `MouseHandler.xpos/ypos`, que `HudPointer` cambia mientras un elemento procesa el ratón.
+
 ## Estructura relevante
 - `src/client/java/dev/mwtty/mwui/theme/` — tokens, temas, colores.
+- `src/client/java/dev/mwtty/mwui/icon/` — `IconSet` (carpeta de SVG que elige el tema con `Tokens.ICONS`) y `SvgShape` (lee el SVG y calcula la cobertura por píxel). Los SVG están en `src/client/resources/assets/mwui/icons/` (`modern`, por defecto, y `minecraft`, pixelado); `Icon` guarda una textura por forma y tamaño.
 - `src/client/java/dev/mwtty/mwui/core/` — `MWComponent`, `ThemeRoot` (pila de overlays y foco), `RoundedBox`, `PixelRoundedRect`, `Animator`, `Deferred`, `Overlays`, `Screens`, `Sizes`.
 - `src/client/java/dev/mwtty/mwui/component/` — `display`, `button`, `toggle`, `slider`, `input`, `layout`, `select` (Dropdown), `feedback` (OverlayBox, Popover, Tooltip, Modal, Dialog, Toast).
 - `src/testmod/` — galería `/mwui` y demo de temas `/mwui theme`.
@@ -59,9 +70,13 @@ Librería de componentes de configuración para mods de Minecraft (Fabric, **MC 
 ## Cómo probar
 ```powershell
 ./gradlew build            # compila y pasa los tests (ThemeTest, ObservableTest)
+./gradlew runOverlayTest   # overlays y memoria, en el juego
+./gradlew runHudTest       # HUD y editor, en un mundo nuevo; capturas en run/hud-test/screenshots
 ./gradlew runTestmodClient # abre el cliente de prueba; en el juego: /mwui
 ```
-Al abrir `/mwui` el testmod escribe `run/mwui-layout.txt` (árbol de componentes con geometría). `/mwui theme` abre la demo de temas y `/mwui config` la pantalla de configuración generada. `./gradlew publishToMavenLocal` publica `dev.mwtty.mwui:mwui:0.2.2`. Con `"-Pmc=26.2"` cualquiera de estas tareas se hace para Minecraft 26.2 (`build/mc26.2/`, versión `0.2.2+mc26.2`); sus dependencias están en `gradle/versions/26.2.properties`. Uso de la librería: [README.md](README.md).
+Los tests en vivo se ejecutan a 1280×720 con escala de GUI 2 (`LiveTests`) e ignoran el ratón y el teclado reales (mixins del testmod); la ventana sí se puede cerrar para pararlos. `/mwui hud` muestra los overlays de prueba y `/mwui hud edit` los mueve.
+
+Al abrir `/mwui` el testmod escribe `run/mwui-layout.txt` (árbol de componentes con geometría). `/mwui theme` abre la demo de temas y `/mwui config` la pantalla de configuración generada. `./gradlew publishToMavenLocal` publica `dev.mwtty.mwui:mwui:0.3.0`. Con `"-Pmc=26.2"` cualquiera de estas tareas se hace para Minecraft 26.2 (`build/mc26.2/`, versión `0.3.0+mc26.2`); sus dependencias están en `gradle/versions/26.2.properties`. Uso de la librería: [README.md](README.md).
 
 ## Pendiente conocido
 - Verificado: escalas GUI 1 a 4, búsqueda, Discard (no cierra), Done (vuelve al último valor válido) y Reset all de `/mwui config`, mensaje de validación, Esc.

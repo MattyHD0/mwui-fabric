@@ -48,6 +48,12 @@ public class Label extends MWComponent {
         return this;
     }
 
+    /** Vanilla text shadow, for text drawn straight over the world. Off by default. */
+    public Label shadow(boolean shadow) {
+        text.setShadow(shadow);
+        return this;
+    }
+
     public Label color(Token<Color> token) {
         this.colorFn = t -> t.get(token);
         return this;

@@ -1,5 +1,6 @@
 package dev.mwtty.mwui.component.layout;
 
+import dev.mwtty.mwui.component.display.Icon;
 import dev.mwtty.mwui.component.display.Label;
 import dev.mwtty.mwui.core.Deferred;
 import dev.mwtty.mwui.core.MWComponent;
@@ -55,7 +56,7 @@ public class Collapsible extends Stack {
     }
 
     private final class Header extends MWComponent {
-        final Label chevron = Label.muted(">");
+        final Icon chevron = new Icon(Icon.Glyph.CHEVRON_RIGHT).color(Tokens.TEXT_MUTED);
         final Label title;
 
         Header(String text) {
@@ -63,7 +64,7 @@ public class Collapsible extends Stack {
             getConstraints().setWidth(new RelativeConstraint(1f));
             getConstraints().setHeight(new PixelConstraint(20f));
             chevron.getConstraints().setX(new PixelConstraint(2f));
-            chevron.getConstraints().setY(new CenterConstraint());
+            chevron.besideText();
             addChild(chevron);
             title = new Label(text).color(t -> isFocused() ? t.get(Tokens.BORDER_FOCUS)
                 : isHovering() ? t.get(Tokens.TEXT) : t.get(Tokens.TEXT_MUTED));
@@ -77,7 +78,7 @@ public class Collapsible extends Stack {
 
         @Override
         protected void restyle(Theme t, boolean animate) {
-            chevron.setText(open.get() ? "v" : ">");
+            chevron.glyph(open.get() ? Icon.Glyph.CHEVRON_DOWN : Icon.Glyph.CHEVRON_RIGHT);
             chevron.refresh(animate);
             title.refresh(animate);
         }

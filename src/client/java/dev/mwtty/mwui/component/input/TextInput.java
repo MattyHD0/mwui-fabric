@@ -10,7 +10,6 @@ import dev.mwtty.mwui.theme.Tokens;
 import gg.essential.elementa.UIComponent;
 import gg.essential.elementa.components.input.UIPasswordInput;
 import gg.essential.elementa.components.input.UITextInput;
-import gg.essential.elementa.constraints.AdditiveConstraint;
 import gg.essential.elementa.constraints.CenterConstraint;
 import gg.essential.elementa.constraints.PixelConstraint;
 import gg.essential.elementa.constraints.RelativeConstraint;
@@ -99,9 +98,9 @@ public class TextInput extends RoundedBox {
     /** Small glyph at the left edge of the field (e.g. a magnifier for a search box). */
     public TextInput icon(dev.mwtty.mwui.component.display.Icon.Glyph glyph) {
         if (leading == null) {
-            leading = new dev.mwtty.mwui.component.display.Icon(glyph).color(Tokens.TEXT_MUTED);
+            leading = new dev.mwtty.mwui.component.display.Icon(glyph, 10f).color(Tokens.TEXT_MUTED);
             leading.getConstraints().setX(new PixelConstraint(PAD));
-            leading.getConstraints().setY(new CenterConstraint());
+            leading.besideText();
             content().addChild(leading);
         } else {
             leading.glyph(glyph);

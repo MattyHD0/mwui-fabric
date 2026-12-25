@@ -8,5 +8,6 @@
     "client": ["dev.mwtty.mwui.test.TestModClient"],
     "modmenu": ["dev.mwtty.mwui.test.TestModMenu"]
   },
+  "mixins": ["mwui-test.mixins.json"],
   "depends": { "mwui": "*" }
 }

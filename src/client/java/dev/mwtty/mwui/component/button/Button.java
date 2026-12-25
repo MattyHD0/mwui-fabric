@@ -1,14 +1,17 @@
 package dev.mwtty.mwui.component.button;
 
+import dev.mwtty.mwui.component.display.Icon;
 import dev.mwtty.mwui.component.display.Label;
 import dev.mwtty.mwui.core.RoundedBox;
 import dev.mwtty.mwui.theme.Colors;
 import dev.mwtty.mwui.theme.Theme;
 import dev.mwtty.mwui.theme.Token;
 import dev.mwtty.mwui.theme.Tokens;
+import gg.essential.elementa.constraints.AdditiveConstraint;
 import gg.essential.elementa.constraints.CenterConstraint;
 import gg.essential.elementa.constraints.PixelConstraint;
 import gg.essential.elementa.constraints.WidthConstraint;
+import gg.essential.elementa.constraints.XConstraint;
 
 import java.awt.Color;
 
@@ -21,13 +24,19 @@ public class Button extends RoundedBox {
         Size(Token<Float> height) { this.height = height; }
     }
 
+    private static final float ICON_SIZE = 8f, ICON_GAP = 3f;
+    /** Part of the padding taken off on the side of the icon: it weighs less than the text, so equal margins look shifted to the right. */
+    private static final float ICON_PAD_CUT = 0.25f;
+
     private final Label label;
+    private Icon icon;
     private Variant variant;
     private Size size = Size.MD;
     private Runnable onClick = () -> {};
     private boolean autoWidth = true;
     private float appliedWidth = Float.NaN;
     private float appliedHeight = Float.NaN;
+    private float appliedLabelWidth = Float.NaN, appliedCut = Float.NaN;
 
     public Button(String text) { this(text, Variant.PRIMARY); }
 
@@ -50,6 +59,19 @@ public class Button extends RoundedBox {
     public Button size(Size size) { this.size = size; return this; }
 
     public Button setText(String text) { label.setText(text); return this; }
+
+    /** Glyph before the text, in the same colour; with an empty text it is alone in the middle. */
+    public Button icon(Icon.Glyph glyph) {
+        if (icon != null) {
+            icon.glyph(glyph);
+            return this;
+        }
+        icon = new Icon(glyph, ICON_SIZE).color(this::textColor);
+        icon.getConstraints().setX(new CenterConstraint());
+        icon.getConstraints().setY(new CenterConstraint());
+        content().addChild(icon);
+        return this;
+    }
 
     /** Stops sizing to the text; the width is then whatever you put in the constraints. */
     public Button width(WidthConstraint width) {
@@ -100,6 +122,7 @@ public class Button extends RoundedBox {
     protected void restyle(Theme t, boolean animate) {
         super.restyle(t, animate);
         label.refresh(animate);
+        if (icon != null) icon.refresh(animate);
         float h = t.get(size.height);
         if (h != appliedHeight) {
             appliedHeight = h;
@@ -107,13 +130,29 @@ public class Button extends RoundedBox {
         }
     }
 
+    private static XConstraint centered(float offset) {
+        return new AdditiveConstraint(new CenterConstraint(), new PixelConstraint(offset));
+    }
+
     @Override
     protected void onFrame() {
         super.onFrame();
-        if (!autoWidth) return;
         Theme t = theme();
         float pad = t.get(size == Size.SM ? Tokens.SPACING_MD : Tokens.SPACING_LG);
-        float w = label.getWidth() + 2f * pad + 2f * t.get(Tokens.BORDER_WIDTH);
+        float textW = label.getWidth();
+        float cut = icon != null && textW > 0f ? pad * ICON_PAD_CUT : 0f;
+        if (icon != null && (textW != appliedLabelWidth || cut != appliedCut)) {
+            appliedLabelWidth = textW;
+            appliedCut = cut;
+            boolean both = textW > 0f;
+            if (both) icon.besideText();
+            else icon.getConstraints().setY(new CenterConstraint());
+            icon.getConstraints().setX(centered(both ? -(textW + ICON_GAP + cut) / 2f : 0f));
+            label.getConstraints().setX(centered(both ? (ICON_SIZE + ICON_GAP - cut) / 2f : 0f));
+        }
+        if (!autoWidth) return;
+        float inner = icon == null ? textW : textW > 0f ? ICON_SIZE + ICON_GAP + textW : ICON_SIZE;
+        float w = inner + 2f * pad - cut + 2f * t.get(Tokens.BORDER_WIDTH);
         if (w != appliedWidth) {
             appliedWidth = w;
             getConstraints().setWidth(new PixelConstraint(w));

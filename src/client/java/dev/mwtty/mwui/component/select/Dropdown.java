@@ -1,19 +1,18 @@
 package dev.mwtty.mwui.component.select;
 
 import dev.mwtty.mwui.core.Sizes;
+import dev.mwtty.mwui.component.display.Icon;
 import dev.mwtty.mwui.component.display.Label;
 import dev.mwtty.mwui.component.feedback.Popover;
 import dev.mwtty.mwui.component.input.TextInput;
 import dev.mwtty.mwui.component.layout.ScrollPanel;
 import dev.mwtty.mwui.component.layout.VirtualList;
-import dev.mwtty.mwui.core.Animator;
 import dev.mwtty.mwui.core.MWComponent;
 import dev.mwtty.mwui.core.RoundedBox;
 import dev.mwtty.mwui.state.Observable;
 import dev.mwtty.mwui.theme.Colors;
 import dev.mwtty.mwui.theme.Theme;
 import dev.mwtty.mwui.theme.Tokens;
-import gg.essential.elementa.components.UIBlock;
 import gg.essential.elementa.components.UIContainer;
 import gg.essential.elementa.constraints.AdditiveConstraint;
 import gg.essential.elementa.constraints.CenterConstraint;
@@ -43,7 +42,8 @@ public class Dropdown<T> extends RoundedBox {
     private boolean searchable;
 
     private final Label label = new Label("");
-    private final List<UIBlock> chevron = new ArrayList<>();
+    private final Icon chevron = new Icon(Icon.Glyph.CHEVRON_DOWN, 9f)
+        .color(t -> t.get(isDisabled() ? Tokens.TEXT_DISABLED : Tokens.TEXT_MUTED));
     private final Popover popover = new Popover();
     private final ScrollPanel list = new ScrollPanel(0f);
     /** Invisible block under the list, BOTTOM_MARGIN tall: the popover is as tall as its content, so this adds the bottom margin. */
@@ -67,22 +67,9 @@ public class Dropdown<T> extends RoundedBox {
         label.getConstraints().setY(new CenterConstraint());
         content().addChild(label);
 
-        // pixel-art chevron: 7/5/3/1 wide rows
-        UIContainer arrow = new UIContainer();
-        arrow.getConstraints().setX(new PixelConstraint(8f, true, false));
-        arrow.getConstraints().setY(new CenterConstraint());
-        arrow.getConstraints().setWidth(new PixelConstraint(7f));
-        arrow.getConstraints().setHeight(new PixelConstraint(4f));
-        content().addChild(arrow);
-        for (int i = 0; i < 4; i++) {
-            UIBlock row = new UIBlock(new Color(0, 0, 0, 0));
-            row.getConstraints().setX(new PixelConstraint(i));
-            row.getConstraints().setY(new PixelConstraint(i));
-            row.getConstraints().setWidth(new PixelConstraint(7 - 2 * i));
-            row.getConstraints().setHeight(new PixelConstraint(1f));
-            arrow.addChild(row);
-            chevron.add(row);
-        }
+        chevron.getConstraints().setX(new PixelConstraint(7f, true, false));
+        chevron.besideText();
+        content().addChild(chevron);
 
         popover.matchAnchorWidth(true);
         // The search field is not focused on open, which would hide its placeholder: typing moves there instead.
@@ -285,8 +272,7 @@ public class Dropdown<T> extends RoundedBox {
     protected void restyle(Theme t, boolean animate) {
         super.restyle(t, animate);
         label.refresh(animate);
-        Color arrow = isDisabled() ? t.get(Tokens.TEXT_DISABLED) : t.get(Tokens.TEXT_MUTED);
-        for (UIBlock b : chevron) Animator.color(b, arrow, t, animate);
+        chevron.refresh(animate);
         float h = t.get(Tokens.CONTROL_HEIGHT_MD);
         if (h != appliedHeight) {
             appliedHeight = h;

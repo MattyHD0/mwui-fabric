@@ -1,31 +1,25 @@
 package dev.mwtty.mwui.component.toggle;
 
+import dev.mwtty.mwui.component.display.Icon;
 import dev.mwtty.mwui.component.display.Label;
-import dev.mwtty.mwui.core.Animator;
 import dev.mwtty.mwui.core.MWComponent;
 import dev.mwtty.mwui.core.RoundedBox;
 import dev.mwtty.mwui.state.Observable;
 import dev.mwtty.mwui.theme.Colors;
 import dev.mwtty.mwui.theme.Theme;
 import dev.mwtty.mwui.theme.Tokens;
-import gg.essential.elementa.components.UIBlock;
 import gg.essential.elementa.constraints.CenterConstraint;
 import gg.essential.elementa.constraints.PixelConstraint;
 
 import java.awt.Color;
-import java.util.ArrayList;
-import java.util.List;
 
-/** Checkbox with an optional label and an indeterminate (dash) state. The check mark is drawn from pixels, no assets. */
+/** Checkbox with an optional label and an indeterminate (dash) state. */
 public class Checkbox extends MWComponent {
     private static final float BOX = 16f;
-    /** Check mark path in box-content pixels (each point is a 2x2 block). */
-    private static final int[][] CHECK = {{3, 7}, {4, 8}, {5, 9}, {6, 8}, {7, 7}, {8, 6}, {9, 5}, {10, 4}};
 
     private final Observable<Boolean> value;
     private final RoundedBox box = new RoundedBox();
-    private final List<UIBlock> checkBlocks = new ArrayList<>();
-    private final UIBlock dash;
+    private final Icon check, dash;
     private final Label text;
     private boolean indeterminate;
     private float appliedWidth = Float.NaN;
@@ -49,8 +43,8 @@ public class Checkbox extends MWComponent {
         box.getConstraints().setHeight(new PixelConstraint(BOX));
         addChild(box);
 
-        for (int[] p : CHECK) checkBlocks.add(mark(p[0], p[1], 2f, 2f));
-        dash = mark(3, 6, 8f, 2f);
+        check = mark(Icon.Glyph.CHECK, 10f, () -> isChecked() && !isIndeterminate());
+        dash = mark(Icon.Glyph.MINUS, 10f, this::isIndeterminate);
 
         if (label != null) {
             text = new Label(label);
@@ -63,14 +57,15 @@ public class Checkbox extends MWComponent {
         value.onChange(v -> refresh(true));
     }
 
-    private UIBlock mark(float x, float y, float w, float h) {
-        UIBlock b = new UIBlock(new Color(0, 0, 0, 0));
-        b.getConstraints().setX(new PixelConstraint(x));
-        b.getConstraints().setY(new PixelConstraint(y));
-        b.getConstraints().setWidth(new PixelConstraint(w));
-        b.getConstraints().setHeight(new PixelConstraint(h));
-        box.content().addChild(b);
-        return b;
+    private Icon mark(Icon.Glyph glyph, float size, java.util.function.BooleanSupplier visible) {
+        Icon icon = new Icon(glyph, size).color(t -> {
+            Color on = isDisabled() ? Colors.alpha(t.get(Tokens.ON_PRIMARY), 0.6f) : t.get(Tokens.ON_PRIMARY);
+            return visible.getAsBoolean() ? on : Colors.transparent(on);
+        });
+        icon.getConstraints().setX(new CenterConstraint());
+        icon.getConstraints().setY(new CenterConstraint());
+        box.content().addChild(icon);
+        return icon;
     }
 
     public Observable<Boolean> value() { return value; }
@@ -122,10 +117,7 @@ public class Checkbox extends MWComponent {
     @Override
     protected void restyle(Theme t, boolean animate) {
         box.refresh(animate);
-        Color on = isDisabled() ? Colors.alpha(t.get(Tokens.ON_PRIMARY), 0.6f) : t.get(Tokens.ON_PRIMARY);
-        Color off = Colors.transparent(on);
-        boolean check = value.get() && !indeterminate;
-        for (UIBlock b : checkBlocks) Animator.color(b, check ? on : off, t, animate);
-        Animator.color(dash, indeterminate ? on : off, t, animate);
+        check.refresh(animate);
+        dash.refresh(animate);
     }
 }

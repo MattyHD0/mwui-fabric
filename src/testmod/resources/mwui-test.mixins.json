@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.mwtty.mwui.test.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["MouseHandlerMixin", "KeyboardHandlerMixin", "UKeyboardMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

@@ -8,6 +8,6 @@ import dev.mwtty.mwui.integration.ModMenuSupport;
 public class TestModMenu implements ModMenuApi {
     @Override
     public ConfigScreenFactory<?> getModConfigScreenFactory() {
-        return ModMenuSupport.screenFactory(DemoSettings.spec(), DemoSettings.manager());
+        return ModMenuSupport.screenFactory(DemoSettings.spec(), DemoSettings.manager(), DemoHud.MAIN);
     }
 }
