@@ -34,8 +34,8 @@ public class SettingRow extends RoundedBox {
 
     public SettingRow(Option<?> option) {
         this.option = option;
-        radiusToken(Tokens.RADIUS_MD);
-        fillToken(Tokens.SURFACE_VARIANT);
+        radiusToken(Tokens.RADIUS_LG);
+        fillToken(Tokens.SURFACE); // not SURFACE_VARIANT: switches that are off and slider tracks have that color
         getConstraints().setWidth(new RelativeConstraint(1f));
         getConstraints().setHeight(new PixelConstraint(MIN_HEIGHT));
 

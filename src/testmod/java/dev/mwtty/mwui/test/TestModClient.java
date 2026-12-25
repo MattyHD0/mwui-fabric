@@ -46,6 +46,7 @@ public class TestModClient implements ClientModInitializer {
             StressBench.tick(mc);
             OverlayTest.tick(mc);
             HudTest.tick(mc);
+            Showcase.tick(mc);
             if (gallery != null && --dumpCountdown == 0) {
                 LayoutDump.write(gallery.getWindow(), java.nio.file.Path.of("mwui-layout.txt"));
             }

@@ -11,7 +11,8 @@ import java.util.Set;
  * and keyboard so that whoever is at the computer cannot disturb them. The window can still be closed to stop a test.
  */
 public final class LiveTests {
-    public static final boolean RUNNING = Boolean.getBoolean("mwui.hudtest") || Boolean.getBoolean("mwui.overlaytest");
+    public static final boolean RUNNING = Boolean.getBoolean("mwui.hudtest") || Boolean.getBoolean("mwui.overlaytest")
+        || Boolean.getBoolean("mwui.showcase");
     /** Keys the test is holding down. */
     public static final Set<Integer> HELD = new HashSet<>();
     private static boolean simulating;

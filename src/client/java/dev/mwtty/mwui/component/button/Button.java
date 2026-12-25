@@ -43,7 +43,7 @@ public class Button extends RoundedBox {
     public Button(String text, Variant variant) {
         this.variant = variant;
         setFocusable(true);
-        label = new Label(text).color(this::textColor);
+        label = new Label(text).display().color(this::textColor);
         label.getConstraints().setX(new CenterConstraint());
         label.getConstraints().setY(new CenterConstraint());
         content().addChild(label);

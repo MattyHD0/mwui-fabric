@@ -89,7 +89,7 @@ public class EnumCycler<T> extends RoundedBox {
     }
 
     private float labelWidth(T item) {
-        return gg.essential.universal.UGraphics.getStringWidth(labeler.apply(item)) * theme().get(Tokens.FONT_SCALE);
+        return theme().get(Tokens.FONT).width(labeler.apply(item)) * theme().get(Tokens.FONT_SCALE);
     }
 
     @Override

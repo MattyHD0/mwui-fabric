@@ -1,8 +1,10 @@
 package dev.mwtty.mwui.theme;
 
+import dev.mwtty.mwui.font.FontFamily;
 import org.junit.jupiter.api.Test;
 
 import java.awt.Color;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -48,5 +50,16 @@ class ThemeTest {
         assertEquals(new Color(128, 128, 128, 255), Colors.mix(Color.BLACK, Color.WHITE, 0.5f));
         assertEquals(128, Colors.alpha(Color.RED, 0.5f).getAlpha());
         assertEquals(255, Colors.lighten(Color.RED, 1f).getGreen());
+    }
+
+    @Test
+    void onlyMinecraftlyUsesTheMinecraftFontAndSquareCorners() {
+        Themes.ALL.forEach((name, theme) -> {
+            boolean minecraft = theme == Themes.MINECRAFTLY;
+            assertEquals(minecraft ? FontFamily.MINECRAFT : FontFamily.SANS, theme.get(Tokens.FONT), name);
+            for (Token<Float> radius : List.of(Tokens.RADIUS_SM, Tokens.RADIUS_MD, Tokens.RADIUS_LG, Tokens.RADIUS_FULL)) {
+                assertEquals(minecraft, theme.get(radius) == 0f, name + " " + radius);
+            }
+        });
     }
 }

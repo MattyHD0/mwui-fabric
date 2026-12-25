@@ -1,5 +1,6 @@
 package dev.mwtty.mwui.theme;
 
+import dev.mwtty.mwui.font.FontFamily;
 import dev.mwtty.mwui.icon.IconSet;
 import gg.essential.elementa.constraints.animation.AnimationStrategy;
 import gg.essential.elementa.constraints.animation.Animations;
@@ -30,6 +31,7 @@ public final class Tokens {
     public static final Token<Color> SHADOW = Token.of("color.shadow", Colors.rgba(0x000000, 0.35f));
 
     // ---- shape (gui pixels) ----
+    /** Rounded corners. 0 in the four radius tokens makes everything square, pills and circles included. */
     public static final Token<Float> RADIUS_SM = Token.of("shape.radiusSm", 3f);
     public static final Token<Float> RADIUS_MD = Token.of("shape.radiusMd", 5f);
     public static final Token<Float> RADIUS_LG = Token.of("shape.radiusLg", 8f);
@@ -49,6 +51,11 @@ public final class Tokens {
     public static final Token<Float> CONTROL_HEIGHT_SM = Token.of("size.controlSm", 16f);
     public static final Token<Float> CONTROL_HEIGHT_MD = Token.of("size.controlMd", 20f);
     public static final Token<Float> CONTROL_HEIGHT_LG = Token.of("size.controlLg", 26f);
+
+    // ---- text ----
+    public static final Token<FontFamily> FONT = Token.of("font.family", FontFamily.SANS);
+    /** Font of titles and buttons, for one that is hard to read in small text. A theme without it uses {@link #FONT} there too. */
+    public static final Token<FontFamily> FONT_DISPLAY = Token.of("font.display", FontFamily.SANS);
     public static final Token<Float> FONT_SCALE = Token.of("font.scale", 1f);
 
     // ---- icons ----

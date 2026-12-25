@@ -1,16 +1,52 @@
 # MWUI
 
+[![JitPack](https://jitpack.io/v/MattyHD0/mwui-fabric.svg)](https://jitpack.io/#MattyHD0/mwui-fabric)
+
 A configuration component library for **Fabric** mods (Minecraft **26.3** and **26.2**, **Java 25**) with a modern, web-like look: rounded borders, animated hover and focus, soft shadows, fading overlays and an inheritable theme system. It is built on [Elementa](https://github.com/EssentialGG/Elementa) and includes value binding, JSON persistence and an automatically generated settings screen.
 
 > Client only. Elementa and UniversalCraft are bundled inside the jar (jar-in-jar), so players do not have to install them.
 
+![The same settings card in three themes: Minecraftly with square corners and pixel font, the default Dark theme, and Pastel Bubble with very round corners and a thick round font](docs/images/themes.png)
+
+<p align="center"><em>One screen, three themes: colors, fonts, icons and corner radius all come from the theme.<br><code>MINECRAFTLY</code> · <code>DARK</code> (default) · <code>PASTEL_BUBBLE</code></em></p>
+
+## Gallery
+
+Every component, live, from the [test mod](#running-the-testmod) (`/mwui`).
+
+### Controls
+
+![Gallery tab with buttons, checkboxes, toggles, radio group, sliders, number input, progress bar and spinner](docs/images/gallery-controls.png)
+
+### Text and selection
+
+![Gallery tab with text inputs, text area, dropdowns, multi select, search bar, keybinds and list editor](docs/images/gallery-text-selection.png)
+
+### Color and display
+
+![Gallery tab with color picker, swatches, labels, badges, chips, icons, HUD panel and gauges](docs/images/gallery-color-display.png)
+
+### Layout and overlays
+
+![Gallery tab with tabs, collapsible, sidebar, scroll panel, grid, flow and buttons that open overlays](docs/images/gallery-layout-overlays.png)
+
+### Open dropdown and toasts
+
+![A searchable dropdown open over the gallery, with one toast of each type](docs/images/overlays.png)
+
+### Settings generated from an annotated class
+
+![Gallery tab with the setting rows generated from annotations](docs/images/gallery-generated-config.png)
+
+---
+
 ## Contents
 
 1. [Installation](#installation)
-   - [Publishing the library](#1-publishing-the-library)
    - [Gradle (Fabric Loom)](#gradle-fabric-loom)
    - [Maven](#maven)
    - [fabric.mod.json](#fabricmodjson)
+   - [Building it yourself](#building-it-yourself)
 2. [Your first screen](#your-first-screen)
 3. [Components](#components) and [usage examples](#component-examples)
 4. [Layout](#layout)
@@ -28,23 +64,14 @@ A configuration component library for **Fabric** mods (Minecraft **26.3** and **
 
 ## Installation
 
-### 1. Publishing the library
+MWUI is published on [JitPack](https://jitpack.io/#MattyHD0/mwui-fabric), which builds it from the [releases](https://github.com/MattyHD0/mwui-fabric/releases) of this repository. Each release has one artifact per Minecraft version:
 
-For now MWUI is distributed through **Maven local** (the `.m2` folder in your user directory). From the MWUI project:
+| Minecraft | Dependency |
+|---|---|
+| 26.3 | `com.github.MattyHD0.mwui-fabric:mwui:1.0.0` |
+| 26.2 | `com.github.MattyHD0.mwui-fabric:mwui-mc26.2:1.0.0` |
 
-```powershell
-./gradlew publishToMavenLocal
-```
-
-This puts `dev.mwtty.mwui:mwui:0.3.0` in `~/.m2/repository/dev/mwtty/mwui/mwui/0.3.0/` (jar, sources and POM). Only projects **on that machine** can see it. To use it on another machine, run the same command there, or copy the jar and add it as a file (`implementation files('libs/mwui-0.3.0.jar')`).
-
-The same sources also build for **Minecraft 26.2**, as `dev.mwtty.mwui:mwui:0.3.0+mc26.2`:
-
-```powershell
-./gradlew "-Pmc=26.2" publishToMavenLocal
-```
-
-`-Pmc=26.2` works with every task (`build`, `runTestmodClient`...). In the examples below, a 26.2 mod uses these versions instead: MWUI `0.3.0+mc26.2`, Fabric API `0.161.2+26.2`, `universalcraft-26.2-fabric:555` and Mod Menu `20.0.5`.
+The examples below are for 26.3. A mod for 26.2 uses the other artifact and these versions: Fabric API `0.161.2+26.2`, `universalcraft-26.2-fabric:555` and Mod Menu `20.0.5`.
 
 > The jar already contains Elementa and UniversalCraft. Your code still needs them **at compile time** (the components extend `UIComponent`), which is why they appear as dependencies in the examples below.
 
@@ -58,7 +85,10 @@ plugins {
 }
 
 repositories {
-    mavenLocal()                                                        // dev.mwtty.mwui:mwui
+    maven {                                                             // MWUI
+        url = 'https://jitpack.io'
+        content { includeGroup 'com.github.MattyHD0.mwui-fabric' }
+    }
     maven { url = 'https://repo.essential.gg/repository/maven-public' } // Elementa and UniversalCraft
     maven { url = 'https://maven.terraformersmc.com/releases/' }        // Mod Menu (optional)
 }
@@ -70,8 +100,8 @@ dependencies {
     implementation "net.fabricmc:fabric-language-kotlin:1.14.4+kotlin.2.5.0"
 
     // MWUI, packaged inside your jar (jar-in-jar)
-    implementation "dev.mwtty.mwui:mwui:0.3.0"
-    include "dev.mwtty.mwui:mwui:0.3.0"
+    implementation "com.github.MattyHD0.mwui-fabric:mwui:1.0.0"
+    include "com.github.MattyHD0.mwui-fabric:mwui:1.0.0"
 
     // Needed to compile against the components. They already travel inside MWUI's jar,
     // so compileOnly is enough (do not include them again).
@@ -99,7 +129,10 @@ Loom, the plugin that builds Fabric mods, only exists for Gradle, so **a Fabric 
 
 ```xml
 <repositories>
-    <!-- mavenLocal is active by default: dev.mwtty.mwui:mwui resolves from ~/.m2 -->
+    <repository>
+        <id>jitpack</id>
+        <url>https://jitpack.io</url>
+    </repository>
     <repository>
         <id>essential</id>
         <url>https://repo.essential.gg/repository/maven-public</url>
@@ -112,9 +145,9 @@ Loom, the plugin that builds Fabric mods, only exists for Gradle, so **a Fabric 
 
 <dependencies>
     <dependency>
-        <groupId>dev.mwtty.mwui</groupId>
+        <groupId>com.github.MattyHD0.mwui-fabric</groupId>
         <artifactId>mwui</artifactId>
-        <version>0.3.0</version>
+        <version>1.0.0</version>
     </dependency>
 
     <!-- To compile against the components (they extend Elementa's UIComponent) -->
@@ -164,6 +197,17 @@ And for the Mod Menu button (optional):
   }
 }
 ```
+
+### Building it yourself
+
+To try changes to MWUI in your mod, publish it to **Maven local** (the `.m2` folder in your user directory):
+
+```powershell
+./gradlew publishToMavenLocal              # dev.mwtty.mwui:mwui
+./gradlew "-Pmc=26.2" publishToMavenLocal  # dev.mwtty.mwui:mwui-mc26.2
+```
+
+Then add `mavenLocal()` to the repositories of your mod and use the group `dev.mwtty.mwui`, with the version in `gradle.properties` (`mod_version`). `-Pmc=26.2` works with every task (`build`, `runTestmodClient`...).
 
 ---
 
@@ -497,7 +541,7 @@ Changes are saved in `config/<modid>-hud.json`. Element ids are the keys, so kee
 
 A `ThemeRoot` (which `MWScreen` already creates) defines the theme and all its descendants inherit it. There can be several, even nested.
 
-Included themes: `Themes.DARK`, `LIGHT`, `PASTEL_CLOUD`, `PASTEL_BLUSH`, `PASTEL_SMOKE`, `PASTEL_DUSK`, `ONYX` (`Themes.ALL` gathers them by name).
+Included themes: `Themes.DARK`, `LIGHT`, `PASTEL_CLOUD`, `PASTEL_BLUSH`, `PASTEL_BUBBLE`, `PASTEL_SMOKE`, `PASTEL_DUSK`, `ONYX`, `MINECRAFTLY` (`Themes.ALL` gathers them by name). `MINECRAFTLY` has the font of Minecraft, pixel art icons and square corners, and `PASTEL_BUBBLE` is `PASTEL_BLUSH` with much rounder ones; all but `MINECRAFTLY` have a clean sans serif font, which `PASTEL_BUBBLE` changes for a thick, round one in titles and buttons (see [Fonts](#fonts)).
 
 ```java
 root().setTheme(Themes.LIGHT);                 // hot swap: everything animates to the new theme
@@ -522,13 +566,33 @@ Theme myTheme = Themes.DARK
 Available tokens (`dev.mwtty.mwui.theme.Tokens`):
 
 - **Colors:** `BACKGROUND`, `SURFACE`, `SURFACE_VARIANT`, `PRIMARY`, `ON_PRIMARY`, `SECONDARY`, `ACCENT`, `DANGER`, `WARNING`, `SUCCESS`, `TEXT`, `TEXT_MUTED`, `TEXT_DISABLED`, `BORDER`, `BORDER_FOCUS`, `OVERLAY`, `SHADOW`.
-- **Shape:** `RADIUS_SM/MD/LG/FULL`, `BORDER_WIDTH`, `FOCUS_RING_WIDTH`.
+- **Shape:** `RADIUS_SM/MD/LG/FULL`, `BORDER_WIDTH`, `FOCUS_RING_WIDTH`. With the four radii at 0 everything is square, including pills, switches and slider thumbs.
 - **Spacing:** `SPACING_XS/SM/MD/LG/XL`.
-- **Sizes:** `CONTROL_HEIGHT_SM/MD/LG`, `FONT_SCALE`.
+- **Sizes:** `CONTROL_HEIGHT_SM/MD/LG`.
+- **Text:** `FONT` and `FONT_DISPLAY` (titles and buttons), each a `FontFamily` (see below), and `FONT_SCALE`.
 - **Icons:** `ICONS`, the `IconSet` that every icon is drawn from (see below).
 - **Animation:** `ANIM_DURATION`, `ANIM_STRATEGY`.
 
 Tokens are typed. You can define your own with `Token.of("mymod.something", defaultValue)` and read them with `theme.get(token)`. `Colors` offers `rgb`, `rgba`, `alpha`, `mix`, `lighten` and `darken`.
+
+### Fonts
+
+A theme includes its font: the `FONT` token is a `FontFamily`, a list of font files in order of preference. The first one that exists is used, the next ones supply the characters it lacks, and the font of Minecraft is the last resort.
+
+- `FontFamily.SANS` (default): Segoe UI, which every Windows has and is close to the font of Discord; then Tahoma and Arial, and the equivalents of macOS and Linux.
+- `FontFamily.MINECRAFT`: the font of Minecraft, with the changes of the resource packs.
+- `FontFamily.BUBBLE`: [Cherry Bomb One](https://github.com/satsuyako/CherryBomb), thick and round. It is included in MWUI, under the SIL Open Font License.
+
+`FONT_DISPLAY` is the font of titles and buttons, for one that would be hard to read in small text. A theme that does not set it uses `FONT` everywhere. In your own screens, `new Label("Title").display()` follows it, and so does `Label.heading`.
+
+```java
+Theme classic = Themes.DARK.with(Tokens.FONT, FontFamily.MINECRAFT);
+Theme mine    = Themes.DARK.with(Tokens.FONT, FontFamily.of("/assets/mymod/fonts/title.ttf", "verdana.ttf", "arial.ttf"));
+```
+
+A name is a file in the font folders of the system; one that starts with `/` is a resource of your mod (`.ttf`, `.otf` or `.ttc`). Every font is scaled so that its capitals are as tall as those of Minecraft, so it fits the same controls. Text is drawn at the exact size in pixels of the screen and supports the `§` formatting codes.
+
+In your own components `Label` and `Paragraph` follow the theme by themselves. For a plain Elementa text, create a `TextStyle` with it and call `textStyle.apply(theme, 1f)` in `restyle`. To measure text use `theme.get(Tokens.FONT).width(text)`, not `UGraphics.getStringWidth`.
 
 ### Icon sets
 
@@ -774,12 +838,13 @@ The project includes a test mod with a gallery of all components:
 ./gradlew runTestmodClient  # test client
 ./gradlew runOverlayTest    # automatic in-game tests, at 1280x720 and GUI scale 2
 ./gradlew runHudTest
+./gradlew updateScreenshots # retakes the images of this README (docs/images)
 ```
 
 In game:
 
-- `/mwui` opens the gallery with all the components.
-- `/mwui theme` opens the theme demo.
+- `/mwui` opens the gallery with all the components, grouped in tabs.
+- `/mwui theme` opens the theme demo: the same card in three themes side by side, each with a dropdown to change it.
 - `/mwui config` opens the generated settings screen. The testmod saves its configuration to `run/config/mwui-test.json`.
 - `/mwui hud` shows or hides two demo HUDs, and `/mwui hud edit` opens the editor of the first.
 - With Mod Menu, the settings button of "MWUI Test" opens the same screen.
@@ -788,4 +853,4 @@ In game:
 
 ## License
 
-MWUI is released under the [MIT License](LICENSE).
+MWUI is released under the [MIT License](LICENSE). The included font Cherry Bomb One is under the [SIL Open Font License](src/client/resources/assets/mwui/fonts/cherry_bomb_one_license.txt).

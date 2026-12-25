@@ -2,6 +2,7 @@ package dev.mwtty.mwui.test;
 
 import dev.mwtty.mwui.component.feedback.OverlayBox;
 import dev.mwtty.mwui.component.feedback.Spinner;
+import dev.mwtty.mwui.component.hud.Gauge;
 import dev.mwtty.mwui.core.PixelRoundedRect;
 import dev.mwtty.mwui.screen.MWScreen;
 import gg.essential.elementa.UIComponent;
@@ -69,7 +70,7 @@ final class FirstFrames {
     static List<String> stop() {
         List<String> out = new ArrayList<>();
         seen.forEach((c, looks) -> {
-            if (looks.isEmpty() || c instanceof Spinner || !c.getHasParent()) return;
+            if (looks.isEmpty() || c instanceof Spinner || inGauge(c) || !c.getHasParent()) return;
             Look last = looks.getLast();
             int frames = 0;
             for (int i = 0; i < looks.size(); i++) if (!looks.get(i).near(last)) frames = i + 1;
@@ -79,6 +80,12 @@ final class FirstFrames {
         out.sort(null);
         seen = null;
         return out;
+    }
+
+    /** Gauges fill up from zero on purpose. */
+    private static boolean inGauge(UIComponent c) {
+        for (UIComponent p = c; p.getHasParent() && p.getParent() != p; p = p.getParent()) if (p.getParent() instanceof Gauge) return true;
+        return false;
     }
 
     private static String path(UIComponent c) {

@@ -30,7 +30,7 @@ public class Chip extends RoundedBox {
 
     /** Width of a chip with this text, for laying chips out without creating them. */
     public static float widthOf(String text, boolean removable, Theme t) {
-        return width(gg.essential.universal.UGraphics.getStringWidth(text) * t.get(Tokens.FONT_SCALE), removable)
+        return width(t.get(Tokens.FONT).width(text) * t.get(Tokens.FONT_SCALE), removable)
             + 2f * t.get(Tokens.BORDER_WIDTH);
     }
 

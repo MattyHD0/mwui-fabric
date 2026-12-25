@@ -1,0 +1,7 @@
+{
+  "required": false,
+  "package": "dev.mwtty.mwui.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["AbstractTextInputMixin", "LinePositionMixin", "UIMultilineTextInputMixin", "UITextInputMixin"],
+  "injectors": { "defaultRequire": 0 }
+}

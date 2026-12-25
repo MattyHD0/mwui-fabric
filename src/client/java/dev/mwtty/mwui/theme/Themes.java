@@ -1,5 +1,8 @@
 package dev.mwtty.mwui.theme;
 
+import dev.mwtty.mwui.font.FontFamily;
+import dev.mwtty.mwui.icon.IconSet;
+
 public final class Themes {
     private Themes() {}
 
@@ -62,6 +65,13 @@ public final class Themes {
         .with(Tokens.OVERLAY, Colors.rgba(0x000000, 0.35f))
         .with(Tokens.SHADOW, Colors.rgba(0x000000, 0.12f));
 
+    /** {@link #PASTEL_BLUSH} con esquinas mucho más redondas (los botones y campos quedan como píldoras) y títulos y botones con letra gruesa. */
+    public static final Theme PASTEL_BUBBLE = PASTEL_BLUSH
+        .with(Tokens.RADIUS_SM, 6f)
+        .with(Tokens.RADIUS_MD, 10f)
+        .with(Tokens.RADIUS_LG, 16f)
+        .with(Tokens.FONT_DISPLAY, FontFamily.BUBBLE);
+
     /** Pastel oscuro: humo neutro, azul primario, foco rosa. */
     public static final Theme PASTEL_SMOKE = Theme.empty()
         .with(Tokens.BACKGROUND, Colors.rgb(0x202125))
@@ -119,6 +129,32 @@ public final class Themes {
         .with(Tokens.OVERLAY, Colors.rgba(0x000000, 0.7f))
         .with(Tokens.SHADOW, Colors.rgba(0x000000, 0.5f));
 
+    /** Aspecto de Minecraft: su fuente, iconos pixelados, esquinas rectas, grises de piedra y botones verdes. */
+    public static final Theme MINECRAFTLY = Theme.empty()
+        .with(Tokens.FONT, FontFamily.MINECRAFT)
+        .with(Tokens.ICONS, IconSet.MINECRAFT)
+        .with(Tokens.RADIUS_SM, 0f)
+        .with(Tokens.RADIUS_MD, 0f)
+        .with(Tokens.RADIUS_LG, 0f)
+        .with(Tokens.RADIUS_FULL, 0f)
+        .with(Tokens.BACKGROUND, Colors.rgb(0x313233))
+        .with(Tokens.SURFACE, Colors.rgb(0x3F4041))
+        .with(Tokens.SURFACE_VARIANT, Colors.rgb(0x58585A))
+        .with(Tokens.PRIMARY, Colors.rgb(0x3C8527))
+        .with(Tokens.ON_PRIMARY, Colors.rgb(0xFFFFFF))
+        .with(Tokens.SECONDARY, Colors.rgb(0x6D6D6F))
+        .with(Tokens.ACCENT, Colors.rgb(0x6CC349))
+        .with(Tokens.DANGER, Colors.rgb(0xD64545))
+        .with(Tokens.WARNING, Colors.rgb(0xFFAA00))
+        .with(Tokens.SUCCESS, Colors.rgb(0x6CC349))
+        .with(Tokens.TEXT, Colors.rgb(0xFFFFFF))
+        .with(Tokens.TEXT_MUTED, Colors.rgb(0xC6C6C6))
+        .with(Tokens.TEXT_DISABLED, Colors.rgb(0x8C8D90))
+        .with(Tokens.BORDER, Colors.rgb(0x1E1E1F))
+        .with(Tokens.BORDER_FOCUS, Colors.rgb(0xFFFFFF))
+        .with(Tokens.OVERLAY, Colors.rgba(0x000000, 0.6f))
+        .with(Tokens.SHADOW, Colors.rgba(0x000000, 0.35f));
+
     public static final Theme DEFAULT = DARK;
 
     /** Every built-in theme by display name, in selector order. */
@@ -129,8 +165,10 @@ public final class Themes {
         m.put("Dark", DARK);
         m.put("Light", LIGHT);
         m.put("Onyx", ONYX);
+        m.put("Minecraftly", MINECRAFTLY);
         m.put("Pastel Cloud", PASTEL_CLOUD);
         m.put("Pastel Blush", PASTEL_BLUSH);
+        m.put("Pastel Bubble", PASTEL_BUBBLE);
         m.put("Pastel Smoke", PASTEL_SMOKE);
         m.put("Pastel Dusk", PASTEL_DUSK);
         ALL = java.util.Collections.unmodifiableMap(m);

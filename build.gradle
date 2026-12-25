@@ -4,7 +4,7 @@ plugins {
 }
 
 // -Pmc=<version> builds for another Minecraft version: gradle/versions/<version>.properties replaces the values of
-// gradle.properties, and the version gets a suffix (0.2.1+mc26.2) so both can be published side by side.
+// gradle.properties. The mod version gets a suffix (1.0.0+mc26.2) and is published as another artifact, mwui-mc26.2.
 def defaultMinecraft = project.minecraft_version
 def targetMinecraft = findProperty('mc') ?: defaultMinecraft
 if (targetMinecraft != defaultMinecraft) {
@@ -69,6 +69,21 @@ loom.runs {
         runDir 'run/hud-test'
         programArgs '--width', '1280', '--height', '720'
     }
+    // ./gradlew updateScreenshots: takes the screenshots of the README and copies them to docs/images
+    showcase {
+        client()
+        source sourceSets.testmod
+        vmArg '-Dmwui.showcase=true'
+        runDir 'run/showcase'
+        programArgs '--width', '1600', '--height', '900'
+    }
+}
+
+tasks.register('updateScreenshots', Copy) {
+    description = 'Takes the screenshots of the README in a real client.'
+    dependsOn 'runShowcase'
+    from 'run/showcase/screenshots'
+    into 'docs/images'
 }
 
 dependencies {
@@ -110,7 +125,12 @@ processResources {
 publishing {
     publications {
         mavenJava(MavenPublication) {
-            artifactId = project.archives_base_name
+            artifactId = targetMinecraft == defaultMinecraft ? project.archives_base_name : "${project.archives_base_name}-mc${targetMinecraft}"
+            version = project.mod_version
+            if (System.getenv('JITPACK')) { // the coordinates it serves: com.github.<user>.<repository>:<artifact>:<tag>
+                groupId = "${System.getenv('GROUP')}.${System.getenv('ARTIFACT')}"
+                version = System.getenv('VERSION')
+            }
             from components.java
             pom {
                 name = 'MWUI'

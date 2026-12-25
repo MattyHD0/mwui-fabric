@@ -2,12 +2,14 @@ package dev.mwtty.mwui.component.input;
 
 import dev.mwtty.mwui.core.RoundedBox;
 import dev.mwtty.mwui.core.Sizes;
+import dev.mwtty.mwui.core.TextStyle;
 import dev.mwtty.mwui.state.Observable;
 import dev.mwtty.mwui.core.Animator;
 import dev.mwtty.mwui.theme.Colors;
 import dev.mwtty.mwui.theme.Theme;
 import dev.mwtty.mwui.theme.Tokens;
 import gg.essential.elementa.UIComponent;
+import gg.essential.elementa.components.Window;
 import gg.essential.elementa.components.input.UIMultilineTextInput;
 import gg.essential.elementa.constraints.PixelConstraint;
 import kotlin.Unit;
@@ -21,13 +23,14 @@ public class TextArea extends RoundedBox {
     private static final Color SELECTION = Colors.rgba(0x3B82F6, 0.4f);
 
     private final UIMultilineTextInput input;
+    private final TextStyle textStyle;
     private final Observable<String> value = Observable.of("");
     private final int rows;
     private int maxLength = -1;
     private Consumer<String> onCommit = s -> {};
     private boolean syncing, pendingSync = true;
     private String lastGood = "";
-    private float appliedScale = Float.NaN;
+    private float wrappedAt;
 
     public TextArea() { this(4); }
 
@@ -35,12 +38,13 @@ public class TextArea extends RoundedBox {
         this.rows = Math.max(1, rows);
         setFocusable(true);
         input = new UIMultilineTextInput("", false, SELECTION, Color.WHITE, true, SELECTION, Color.WHITE, Colors.rgb(0x60A5FA));
+        textStyle = new TextStyle(input);
         input.getConstraints().setX(new PixelConstraint(PAD));
         input.getConstraints().setY(new PixelConstraint(PAD));
         input.getConstraints().setWidth(Sizes.relativeMinus(2f * PAD));
         input.getConstraints().setHeight(new PixelConstraint(this.rows * LINE));
         input.setMaxHeight(new PixelConstraint(this.rows * LINE));
-        content().addChild(input);
+        InputClip.add(content(), input);
         getConstraints().setWidth(new PixelConstraint(240f)); // default; a width set later replaces it
         getConstraints().setHeight(new PixelConstraint(this.rows * LINE + 2f * PAD + 2f));
 
@@ -99,8 +103,11 @@ public class TextArea extends RoundedBox {
     @Override
     protected void onFrame() {
         super.onFrame();
-        if (!pendingSync) return;
+        // Elementa only wraps when the text is set, so with no width yet or an older one it would break in the wrong places
+        float width = input.getWidth();
+        if (width <= 0f || (!pendingSync && width == wrappedAt)) return;
         pendingSync = false;
+        wrappedAt = width;
         setInputText(value.get());
     }
 
@@ -120,7 +127,7 @@ public class TextArea extends RoundedBox {
     @Override
     public void setDisabled(boolean disabled) {
         super.setDisabled(disabled);
-        if (disabled && input.hasFocus()) input.releaseWindowFocus();
+        if (disabled && Window.Companion.ofOrNull(input) != null && input.hasFocus()) input.releaseWindowFocus();
     }
 
     @Override
@@ -138,11 +145,8 @@ public class TextArea extends RoundedBox {
     @Override
     protected void restyle(Theme t, boolean animate) {
         super.restyle(t, animate);
-        float scale = t.get(Tokens.FONT_SCALE);
-        if (scale != appliedScale) {
-            appliedScale = scale;
-            input.getConstraints().setTextScale(new PixelConstraint(scale));
-        }
+        if (t.get(Tokens.FONT).provider() != input.getFontProvider()) pendingSync = true; // the lines wrap elsewhere
+        textStyle.apply(t, 1f);
         Animator.color(input, isDisabled() ? t.get(Tokens.TEXT_DISABLED) : t.get(Tokens.TEXT), t, animate);
     }
 }

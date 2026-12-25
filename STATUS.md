@@ -63,26 +63,31 @@ Librería de componentes de configuración para mods de Minecraft (Fabric, **MC 
 ## Estructura relevante
 - `src/client/java/dev/mwtty/mwui/theme/` — tokens, temas, colores.
 - `src/client/java/dev/mwtty/mwui/icon/` — `IconSet` (carpeta de SVG que elige el tema con `Tokens.ICONS`) y `SvgShape` (lee el SVG y calcula la cobertura por píxel). Los SVG están en `src/client/resources/assets/mwui/icons/` (`modern`, por defecto, y `minecraft`, pixelado); `Icon` guarda una textura por forma y tamaño.
+- `src/client/java/dev/mwtty/mwui/font/` — `FontFamily` (lista de archivos de fuente que elige el tema con `Tokens.FONT`, y con `Tokens.FONT_DISPLAY` para títulos y botones), `FontFiles` (carpetas de fuentes del sistema), `FontFace` (FreeType), `GlyphAtlas` y `SmoothFont` (el `FontProvider` de Elementa). `mixin/` corrige los campos de texto de Elementa, que miden siempre con la fuente de Minecraft (sin esos mixins solo se descoloca el cursor).
 - `src/client/java/dev/mwtty/mwui/core/` — `MWComponent`, `ThemeRoot` (pila de overlays y foco), `RoundedBox`, `PixelRoundedRect`, `Animator`, `Deferred`, `Overlays`, `Screens`, `Sizes`.
 - `src/client/java/dev/mwtty/mwui/component/` — `display`, `button`, `toggle`, `slider`, `input`, `layout`, `select` (Dropdown), `feedback` (OverlayBox, Popover, Tooltip, Modal, Dialog, Toast).
-- `src/testmod/` — galería `/mwui` y demo de temas `/mwui theme`.
+- `src/testmod/` — galería `/mwui` (una pestaña por grupo; cada una entra en una captura a 1600×900 con escala 2) y demo de temas `/mwui theme`. `Showcase` saca las capturas del README.
 
 ## Cómo probar
 ```powershell
 ./gradlew build            # compila y pasa los tests (ThemeTest, ObservableTest)
 ./gradlew runOverlayTest   # overlays y memoria, en el juego
 ./gradlew runHudTest       # HUD y editor, en un mundo nuevo; capturas en run/hud-test/screenshots
+./gradlew updateScreenshots # rehace las capturas del README en docs/images
 ./gradlew runTestmodClient # abre el cliente de prueba; en el juego: /mwui
 ```
 Los tests en vivo se ejecutan a 1280×720 con escala de GUI 2 (`LiveTests`) e ignoran el ratón y el teclado reales (mixins del testmod); la ventana sí se puede cerrar para pararlos. `/mwui hud` muestra los overlays de prueba y `/mwui hud edit` los mueve.
 
-Al abrir `/mwui` el testmod escribe `run/mwui-layout.txt` (árbol de componentes con geometría). `/mwui theme` abre la demo de temas y `/mwui config` la pantalla de configuración generada. `./gradlew publishToMavenLocal` publica `dev.mwtty.mwui:mwui:0.3.0`. Con `"-Pmc=26.2"` cualquiera de estas tareas se hace para Minecraft 26.2 (`build/mc26.2/`, versión `0.3.0+mc26.2`); sus dependencias están en `gradle/versions/26.2.properties`. Uso de la librería: [README.md](README.md).
+Al abrir `/mwui` el testmod escribe `run/mwui-layout.txt` (árbol de componentes con geometría). `/mwui theme` abre la demo de temas y `/mwui config` la pantalla de configuración generada. `./gradlew publishToMavenLocal` publica `dev.mwtty.mwui:mwui:<mod_version>`. Con `"-Pmc=26.2"` cualquiera de estas tareas se hace para Minecraft 26.2 (`build/mc26.2/`, artefacto `mwui-mc26.2`); sus dependencias están en `gradle/versions/26.2.properties`. Uso de la librería: [README.md](README.md).
+
+## Publicación
+- JitPack compila cada tag con `jitpack.yml` → `.github/scripts/jitpack-build.sh` (descarga Java 25 y publica las dos versiones de Minecraft). Coordenadas: `com.github.MattyHD0.mwui-fabric:mwui` y `:mwui-mc26.2`. El tag es igual a `mod_version`, sin `v`.
+- Al publicar un release en GitHub, el workflow `readme-version.yml` espera a que JitPack lo compile y pone esa versión en el README con `.github/scripts/readme-version.sh`. También se puede lanzar a mano.
 
 ## Pendiente conocido
 - Verificado: escalas GUI 1 a 4, búsqueda, Discard (no cierra), Done (vuelve al último valor válido) y Reset all de `/mwui config`, mensaje de validación, Esc.
 - Verificado en una pasada completa: Tab (incluido el `RangeSlider`, que recorre sus dos manejadores), tooltip, desplegable con búsqueda dentro del scroll, cambio de tema con un overlay abierto, scroll largo, márgenes del scroll y de las listas.
 - Verificados en el juego: TextArea, EnumCycler, Icon, Grid, password, `TextInput.icon/prefix/suffix`, Discard sin cerrar y deslizamiento de entrada de overlays. El mensaje de error de validación en `SettingRow` no se ha visto (el demo no tiene opciones con validador).
-- El proyecto no es un repositorio git.
 
 ## Versiones
 Minecraft 26.3 · Java 25 · Gradle 9.9.4 · Fabric Loom 1.20.2 · Fabric Loader 0.20.1 · Fabric API 0.169.0+26.3 · Elementa 787 · UniversalCraft 555 · fabric-language-kotlin 1.14.4+kotlin.2.5.0 · ModMenu 21.0.3.

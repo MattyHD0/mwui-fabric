@@ -66,7 +66,7 @@ public class ConfigScreen extends MWScreen {
             o.value().onChange(this, (screen, v) -> { if (o.error() == null) screen.lastValid.put(o, v); });
         }
 
-        card.shadow(true);
+        card.shadow(true).fillToken(Tokens.BACKGROUND);
         card.getConstraints().setX(new gg.essential.elementa.constraints.CenterConstraint());
         card.getConstraints().setY(new gg.essential.elementa.constraints.CenterConstraint());
         card.getConstraints().setWidth(new MinConstraint(new PixelConstraint(780f), new RelativeConstraint(0.95f)));

@@ -2,6 +2,7 @@ package dev.mwtty.mwui.component.display;
 
 import dev.mwtty.mwui.core.Animator;
 import dev.mwtty.mwui.core.MWComponent;
+import dev.mwtty.mwui.core.TextStyle;
 import dev.mwtty.mwui.theme.Theme;
 import dev.mwtty.mwui.theme.Token;
 import dev.mwtty.mwui.theme.Tokens;
@@ -15,10 +16,12 @@ import java.awt.Color;
 /** Multi-line text that wraps to the width of its parent. */
 public class Paragraph extends MWComponent {
     private final UIWrappedText text;
+    private final TextStyle textStyle;
     private Token<Color> colorToken = Tokens.TEXT;
 
     public Paragraph(String content) {
         text = new UIWrappedText(content, false);
+        textStyle = new TextStyle(text);
         text.getConstraints().setX(new PixelConstraint(0f));
         text.getConstraints().setY(new PixelConstraint(0f));
         text.getConstraints().setWidth(new RelativeConstraint(1f));
@@ -39,7 +42,7 @@ public class Paragraph extends MWComponent {
 
     @Override
     protected void restyle(Theme t, boolean animate) {
-        text.getConstraints().setTextScale(new PixelConstraint(t.get(Tokens.FONT_SCALE)));
+        textStyle.apply(t, 1f);
         Animator.color(text, t.get(colorToken), t, animate);
     }
 }

@@ -112,6 +112,10 @@ final class OverlayTest {
 
     private static void addFirstFrameTests() {
         steady("gallery", () -> show(new GalleryScreen()));
+        for (int i = 1; i < GalleryScreen.TABS.size(); i++) {
+            int tab = i;
+            steady("gallery tab " + GalleryScreen.TABS.get(i), () -> ((GalleryScreen) screen).tab().set(tab));
+        }
         steady("themes", () -> show(new ThemeDemoScreen()));
         steady("config", () -> show(configScreen()));
         steady("HUD editor", () -> show((MWScreen) DemoHud.MAIN.editor(null)));
@@ -147,12 +151,106 @@ final class OverlayTest {
                 show(iconScreen(theme));
             });
             steps.add(() -> { });
+            steps.add(() -> grab("icons-" + name));
+        });
+    }
+
+    private static void grab(String name) {
+        Minecraft mc = Minecraft.getInstance();
+        net.minecraft.client.Screenshot.grab(mc.gameDirectory, name.toLowerCase(java.util.Locale.ROOT).replace(' ', '-') + ".png",
+            mc.gameRenderer.mainRenderTarget(), 1, message -> { });
+    }
+
+    /** Text in each font: the cursor of the inputs goes after the text as it is drawn, and missing fonts fall back. */
+    private static void addFontTests() {
+        var gg = dev.mwtty.mwui.font.FontFamily.SANS;
+        var missing = dev.mwtty.mwui.font.FontFamily.of("no-such-font.ttf", "/assets/none/font.ttf");
+        var second = dev.mwtty.mwui.font.FontFamily.of("no-such-font.ttf", "arial.ttf", "DejaVuSans.ttf");
+        steps.add(() -> {
+            test = "font fallback";
+            LOG.info("OVERLAYTEST,running,{}", test);
+            var vanilla = dev.mwtty.mwui.font.FontFamily.MINECRAFT.provider();
+            check(missing.provider() == vanilla, "the font of Minecraft when there is no other");
+            check(missing.width("iiii") == vanilla.getStringWidth("iiii", 10f), "and its widths");
+            check(second.provider() != vanilla, "the second font when the first is missing");
+            check(gg.width("\u00a7cabc") == gg.width("abc"), "formatting codes have no width");
+        });
+        var themes = new java.util.LinkedHashMap<String, dev.mwtty.mwui.theme.Theme>();
+        themes.put("Dark", Themes.DARK);
+        themes.put("Light", Themes.LIGHT);
+        themes.put("Minecraftly", Themes.MINECRAFTLY);
+        themes.put("Pastel Bubble", Themes.PASTEL_BUBBLE);
+        themes.put("Second font", Themes.ONYX.with(Tokens.FONT, second));
+        themes.forEach((name, theme) -> {
+            TextInput field = new TextInput("placeholder");
+            dev.mwtty.mwui.component.input.TextArea area = new dev.mwtty.mwui.component.input.TextArea(4);
             steps.add(() -> {
-                Minecraft mc = Minecraft.getInstance();
-                net.minecraft.client.Screenshot.grab(mc.gameDirectory, "icons-" + name.toLowerCase(java.util.Locale.ROOT).replace(' ', '-') + ".png",
-                    mc.gameRenderer.mainRenderTarget(), 1, message -> { });
+                test = "font in " + name;
+                LOG.info("OVERLAYTEST,running,{}", test);
+                show(fontScreen(theme, field, area));
+                field.setText("Willing filly \u00f1\u00c1\u65e5\u672c");
+                area.setText("The quick brown fox jumps over the lazy dog, then it wraps here.\nSecond line");
+            });
+            steps.add(() -> field.requestFocus());
+            steps.add(() -> {
+                cursorAt(field.input(), theme.get(Tokens.FONT).width(field.getText()), name);
+                grab("font-" + name);
+                area.requestFocus();
+            });
+            steps.add(() -> {
+                grab("font-" + name + "-later");
+            });
+            steps.add(() -> {
+                cursorAt(area.input(), theme.get(Tokens.FONT).width("Second line"), name + " area");
+                screen.root().setTheme(theme.with(Tokens.FONT, theme == Themes.MINECRAFTLY ? gg : dev.mwtty.mwui.font.FontFamily.MINECRAFT));
+            });
+            steps.add(() -> { });
+            steps.add(() -> grab("font-" + name + "-swapped"));
+            steps.add(() -> {
+                show(new GalleryScreen());
+                screen.root().setTheme(theme);
+            });
+            steps.add(() -> { });
+            steps.add(() -> {
+                grab("gallery-" + name);
+                fitsText(screen.root(), dev.mwtty.mwui.core.TextStyle.displayFont(theme));
             });
         });
+    }
+
+    /** Every button is as wide as its text needs in the new font. */
+    private static void fitsText(UIComponent c, dev.mwtty.mwui.font.FontFamily font) {
+        if (c instanceof dev.mwtty.mwui.component.button.Button b) {
+            Label label = find(b, Label.class);
+            float text = font.width(label.getText());
+            LOG.info("OVERLAYTEST,button,{},text {},label {},button {}", label.getText(), text, label.getWidth(), b.getWidth());
+            check(Math.abs(label.getWidth() - text) <= 0.5f, "'" + label.getText() + "' measured in the font of the theme");
+        }
+        for (UIComponent child : c.getChildren()) fitsText(child, font);
+    }
+
+    private static void cursorAt(UIComponent input, float width, String name) {
+        UIComponent cursor = input.getChildren().getFirst();
+        float at = cursor.getLeft() - input.getLeft();
+        LOG.info("OVERLAYTEST,cursor,{},{} of {}", name, at, width);
+        check(Math.abs(at - width) < 1.5f, "cursor at the end of the text, " + width + " and not " + at);
+    }
+
+    private static MWScreen fontScreen(dev.mwtty.mwui.theme.Theme theme, TextInput field, UIComponent area) {
+        MWScreen s = new MWScreen(theme, null);
+        var paragraph = new dev.mwtty.mwui.component.display.Paragraph("A paragraph long enough to need more than one line in this narrow column, "
+            + "with \u00a7cred\u00a7r, \u00a7lbold\u00a7r, \u00a7oitalic\u00a7r, \u00a7nunderline\u00a7r and \u00a7mstrike\u00a7r words.");
+        Stack all = Stack.vertical().gap(6f).add(Label.heading("Heading with gjpqy"), new Label("Pi\u00f1ata \u00c1rbol \u00bfQu\u00e9? 0123456789 \u65e5\u672c\u8a9e \u2603 \u2605"),
+            Label.muted("Muted text"), new Label("Before \u00a7kobfuscated will \u2605\u65e5\u00a7r after").shadow(true), new Label("With shadow").shadow(true), Stack.horizontal().gap(8f).add(
+                new dev.mwtty.mwui.component.button.Button("Save changes"), new Toggle(true), new Chip("Chip").onRemove(() -> { }), new EnumCycler<>(FEW, "Banana")),
+            field, area, new dev.mwtty.mwui.component.slider.Slider(0, 10, 4, 1));
+        Stack narrow = Stack.vertical().add(paragraph);
+        narrow.getConstraints().setWidth(new PixelConstraint(200f));
+        all.add(narrow);
+        all.getConstraints().setX(new PixelConstraint(20f));
+        all.getConstraints().setY(new PixelConstraint(12f));
+        s.root().addChild(all);
+        return s;
     }
 
     private static MWScreen iconScreen(dev.mwtty.mwui.theme.Theme theme) {
@@ -186,6 +284,7 @@ final class OverlayTest {
     private static void addTests() {
         addFirstFrameTests();
         addIconShots();
+        addFontTests();
         steps.add(() -> showColumn());
         removedWhileOpen("dropdown", new Dropdown<>(FEW, null).searchable(true));
         removedWhileOpen("plain dropdown", new Dropdown<>(FEW, null));

@@ -113,7 +113,7 @@ Paquetes `dev.mwtty.mwui.screen` e `integration`. Demo: `/mwui config` (y el bot
 - [x] TextArea, EnumCycler, Icon, Grid, modo password en TextInput, mensaje de error de validación bajo la fila; Discard ya no cierra la pantalla (sin verificar en el juego)
 - [x] `TextInput.icon/prefix/suffix` y deslizamiento de entrada (6 px, 140 ms) de popovers, toasts y modales (verificados en el juego)
 - [x] Verificado: fundido en popover, modal, dialog, toast y tooltip; un overlay que se cierra deja pasar los clics
-- [ ] Publicar fuera de Maven local (no previsto)
+- [ ] Publicar en JitPack (configurado; falta el primer release)
 
 ## Notas / riesgos
 - Lecciones de Elementa 787: (1) los eventos de clic/arrastre llegan a TODOS los componentes: filtrar con `isPointInside` y un flag propio; (2) los componentes de tamaño 0 no se dibujan, así que la lógica por frame va en `animationFrame()`; (3) `setText` antes de estar en una Window se pierde; (4) animar antes de estar en una Window lanza excepción (Animator ya lo evita); (5) `ChildBasedSizeConstraint` con texto sale corto: calcular el ancho desde el `Label` medido.

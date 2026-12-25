@@ -3,11 +3,13 @@ package dev.mwtty.mwui.component.input;
 import dev.mwtty.mwui.core.Sizes;
 import dev.mwtty.mwui.core.Animator;
 import dev.mwtty.mwui.core.RoundedBox;
+import dev.mwtty.mwui.core.TextStyle;
 import dev.mwtty.mwui.state.Observable;
 import dev.mwtty.mwui.theme.Colors;
 import dev.mwtty.mwui.theme.Theme;
 import dev.mwtty.mwui.theme.Tokens;
 import gg.essential.elementa.UIComponent;
+import gg.essential.elementa.components.Window;
 import gg.essential.elementa.components.input.UIPasswordInput;
 import gg.essential.elementa.components.input.UITextInput;
 import gg.essential.elementa.constraints.CenterConstraint;
@@ -29,6 +31,7 @@ public class TextInput extends RoundedBox {
     private static final Color SELECTION = Colors.rgba(0x3B82F6, 0.4f);
 
     private final UITextInput input;
+    private final TextStyle textStyle;
     private final Observable<String> value = Observable.of("");
     private Predicate<String> filter;
     private int maxLength = -1;
@@ -56,11 +59,12 @@ public class TextInput extends RoundedBox {
         input = password
             ? new UIPasswordInput('*', placeholder, false, SELECTION, Color.WHITE, true, SELECTION, Color.WHITE, Colors.rgb(0x60A5FA))
             : new UITextInput(placeholder, false, SELECTION, Color.WHITE, true, SELECTION, Color.WHITE, Colors.rgb(0x60A5FA));
+        textStyle = new TextStyle(input);
         input.getConstraints().setX(new PixelConstraint(PAD));
         input.getConstraints().setY(new CenterConstraint());
         input.getConstraints().setWidth(Sizes.relativeMinus(2f * PAD));
         input.getConstraints().setHeight(new PixelConstraint(9f));
-        content().addChild(input);
+        InputClip.add(content(), input);
 
         input.onUpdate(text -> { onTyped(text); return Unit.INSTANCE; });
         input.onActivate(text -> { onCommit.accept(value.get()); return Unit.INSTANCE; });
@@ -225,7 +229,7 @@ public class TextInput extends RoundedBox {
     @Override
     public void setDisabled(boolean disabled) {
         super.setDisabled(disabled);
-        if (disabled && input.hasFocus()) input.releaseWindowFocus();
+        if (disabled && Window.Companion.ofOrNull(input) != null && input.hasFocus()) input.releaseWindowFocus();
     }
 
     @Override
@@ -244,7 +248,7 @@ public class TextInput extends RoundedBox {
     @Override
     protected void restyle(Theme t, boolean animate) {
         super.restyle(t, animate);
-        input.getConstraints().setTextScale(new PixelConstraint(t.get(Tokens.FONT_SCALE)));
+        textStyle.apply(t, 1f);
         if (leading != null) leading.refresh(animate);
         if (prefixLabel != null) prefixLabel.refresh(animate);
         if (suffixLabel != null) suffixLabel.refresh(animate);
