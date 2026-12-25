@@ -12,31 +12,22 @@ A configuration component library for **Fabric** mods (Minecraft **26.3** and **
 
 ## Gallery
 
-Every component, live, from the [test mod](#running-the-testmod) (`/mwui`).
+Every component, live, from the [test mod](#running-the-testmod) (`/mwui`). Click a screenshot to see it in full size.
 
-### Controls
-
-![Gallery tab with buttons, checkboxes, toggles, radio group, sliders, number input, progress bar and spinner](docs/images/gallery-controls.png)
-
-### Text and selection
-
-![Gallery tab with text inputs, text area, dropdowns, multi select, search bar, keybinds and list editor](docs/images/gallery-text-selection.png)
-
-### Color and display
-
-![Gallery tab with color picker, swatches, labels, badges, chips, icons, HUD panel and gauges](docs/images/gallery-color-display.png)
-
-### Layout and overlays
-
-![Gallery tab with tabs, collapsible, sidebar, scroll panel, grid, flow and buttons that open overlays](docs/images/gallery-layout-overlays.png)
-
-### Open dropdown and toasts
-
-![A searchable dropdown open over the gallery, with one toast of each type](docs/images/overlays.png)
-
-### Settings generated from an annotated class
-
-![Gallery tab with the setting rows generated from annotations](docs/images/gallery-generated-config.png)
+<table>
+  <tr>
+    <td width="50%" align="center"><a href="docs/images/gallery-controls.png"><img src="docs/images/gallery-controls.png" alt="Gallery tab with buttons, checkboxes, toggles, radio group, sliders, number input, progress bar and spinner"></a><br><sub>Controls</sub></td>
+    <td width="50%" align="center"><a href="docs/images/gallery-text-selection.png"><img src="docs/images/gallery-text-selection.png" alt="Gallery tab with text inputs, text area, dropdowns, multi select, search bar, keybinds and list editor"></a><br><sub>Text and selection</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="docs/images/gallery-color-display.png"><img src="docs/images/gallery-color-display.png" alt="Gallery tab with color picker, swatches, labels, badges, chips, icons, HUD panel and gauges"></a><br><sub>Color and display</sub></td>
+    <td width="50%" align="center"><a href="docs/images/gallery-layout-overlays.png"><img src="docs/images/gallery-layout-overlays.png" alt="Gallery tab with tabs, collapsible, sidebar, scroll panel, grid, flow and buttons that open overlays"></a><br><sub>Layout and overlays</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="docs/images/overlays.png"><img src="docs/images/overlays.png" alt="A searchable dropdown open over the gallery, with one toast of each type"></a><br><sub>Open dropdown and toasts</sub></td>
+    <td width="50%" align="center"><a href="docs/images/gallery-generated-config.png"><img src="docs/images/gallery-generated-config.png" alt="Gallery tab with the setting rows generated from annotations"></a><br><sub>Settings generated from an annotated class</sub></td>
+  </tr>
+</table>
 
 ---
 
