@@ -10,7 +10,6 @@ import dev.mwtty.mwui.theme.Theme;
 import dev.mwtty.mwui.theme.Tokens;
 import gg.essential.elementa.UIComponent;
 import gg.essential.elementa.components.UIContainer;
-import gg.essential.elementa.constraints.AdditiveConstraint;
 import gg.essential.elementa.constraints.CenterConstraint;
 import gg.essential.elementa.constraints.PixelConstraint;
 import gg.essential.elementa.constraints.RelativeConstraint;
@@ -21,7 +20,7 @@ import java.util.Locale;
 
 /** Horizontal slider over [min, max] with a step. Drag, click the track, or use the arrow keys (Shift = x10). */
 public class Slider extends MWComponent {
-    private static final float TRACK_H = 6f, THUMB = 14f, VALUE_GAP = 8f, VALUE_W = 36f;
+    private static final float TRACK_H = 6f, THUMB = 14f, VALUE_GAP = 8f;
 
     private final Observable<Double> value;
     private final double min, max, step;
@@ -120,8 +119,18 @@ public class Slider extends MWComponent {
         valueLabel.getConstraints().setX(new PixelConstraint(0f, true, false));
         valueLabel.getConstraints().setY(new CenterConstraint());
         addChild(valueLabel);
-        area.getConstraints().setWidth(Sizes.relativeMinus(VALUE_W + VALUE_GAP));
+        fitTrack(theme());
         return this;
+    }
+
+    /** The track leaves room for the widest value, so that it keeps its size while dragging. */
+    private void fitTrack(Theme t) {
+        float room = (float) Math.ceil(Math.max(widthOf(min, t), widthOf(max, t)));
+        area.getConstraints().setWidth(Sizes.relativeMinus(room + VALUE_GAP));
+    }
+
+    private float widthOf(double v, Theme t) {
+        return t.get(Tokens.FONT).width(format(v).replaceAll("[0-9]", "0")) * t.get(Tokens.FONT_SCALE);
     }
 
     private Color accent(Theme t) {
@@ -166,7 +175,10 @@ public class Slider extends MWComponent {
         track.refresh(animate);
         fillBar.refresh(animate);
         thumb.refresh(animate);
-        if (valueLabel != null) valueLabel.refresh(animate);
+        if (valueLabel != null) {
+            valueLabel.refresh(animate);
+            fitTrack(t);
+        }
     }
 
     @Override

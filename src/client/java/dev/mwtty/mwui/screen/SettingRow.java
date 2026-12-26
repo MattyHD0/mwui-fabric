@@ -16,13 +16,14 @@ import dev.mwtty.mwui.theme.Tokens;
 import gg.essential.elementa.constraints.CenterConstraint;
 import gg.essential.elementa.constraints.PixelConstraint;
 import gg.essential.elementa.constraints.RelativeConstraint;
+import gg.essential.elementa.dsl.BasicConstraintsKt;
 
 /**
  * One line of a config screen: name, description and "restart" badge on the left; the option's control and a
  * Reset button (greyed out while the value is the default) on the right. Grows to fit tall controls.
  */
 public class SettingRow extends RoundedBox {
-    private static final float PAD = 10f, RESET_W = 52f, GAP = 8f, MIN_TEXT_W = 140f, MIN_HEIGHT = 40f;
+    private static final float PAD = 10f, RESET_W = 52f, GAP = 8f, MIN_TEXT_W = 140f, MIN_CONTROL_W = 110f, MIN_HEIGHT = 40f;
 
     private final Option<?> option;
     private final Label name;
@@ -58,8 +59,7 @@ public class SettingRow extends RoundedBox {
         control = ControlRegistry.create(option);
         control.getConstraints().setX(new PixelConstraint(PAD + RESET_W, true, false));
         control.getConstraints().setY(new CenterConstraint());
-        // on a line of its own in a narrow row, it stops before Reset
-        Sizes.limitWidth(control, Sizes.relativeMinus(PAD * 2 + RESET_W));
+        Sizes.limitWidth(control, BasicConstraintsKt.basicWidthConstraint(c -> maxControlWidth(c.getParent().getWidth())));
         content().addChild(control);
 
         reset = new Button("Reset", Button.Variant.GHOST).size(Button.Size.SM).onClick(option::reset);
@@ -75,6 +75,12 @@ public class SettingRow extends RoundedBox {
     }
 
     public Option<?> option() { return option; }
+
+    /** What the text leaves for the control or, when that is too little, a line of its own up to Reset. */
+    private static float maxControlWidth(float rowW) {
+        float beside = rowW - (PAD * 2 + RESET_W + GAP + MIN_TEXT_W);
+        return beside >= MIN_CONTROL_W ? beside : Math.max(0f, rowW - PAD * 2 - RESET_W);
+    }
 
     /** Shows the option's validation message under the description, if it has one. */
     private void syncError() {
@@ -96,16 +102,16 @@ public class SettingRow extends RoundedBox {
     }
 
     /**
-     * Wide rows put the control and Reset on the right of the text. When that would leave the text less than
-     * {@code MIN_TEXT_W} wide (narrow windows, large GUI scales, wide controls) the control moves below the
-     * text and the row grows, so nothing overlaps or wraps one letter per line.
+     * The control and Reset go on the right of the text. In narrow rows (small windows, large GUI scales) the control
+     * shrinks to leave the text {@code MIN_TEXT_W}; when it would get too small it moves below the text, still on
+     * the right, and the row grows, so nothing overlaps or wraps one letter per line.
      */
     @Override
     protected void onFrame() {
         super.onFrame();
         float rowW = getWidth(), controlW = control.getWidth(), controlH = control.getHeight();
         float sideTextW = rowW - (PAD * 2 + RESET_W + controlW + GAP);
-        boolean stacked = sideTextW < MIN_TEXT_W;
+        boolean stacked = sideTextW < MIN_TEXT_W - 1f; // widths are rounded to whole pixels
         float textW = Math.max(20f, stacked ? rowW - PAD * 2 : sideTextW);
         float textH = text.getHeight();
         float errH = errorShown ? error.getHeight() + 3f : 0f;
@@ -126,11 +132,9 @@ public class SettingRow extends RoundedBox {
         error.getConstraints().setY(new PixelConstraint(stacked ? PAD + textH + 6f + Math.max(controlH, 20f) + 3f : top + textH + 3f));
         if (stacked) {
             float y = PAD + textH + 6f;
-            control.getConstraints().setX(new PixelConstraint(PAD));
             control.getConstraints().setY(new PixelConstraint(y));
             reset.getConstraints().setY(new PixelConstraint(y));
         } else {
-            control.getConstraints().setX(new PixelConstraint(PAD + RESET_W, true, false));
             control.getConstraints().setY(new CenterConstraint());
             reset.getConstraints().setY(new CenterConstraint());
         }

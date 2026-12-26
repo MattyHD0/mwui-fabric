@@ -46,7 +46,8 @@ public class ItemView extends MWComponent implements VanillaElement {
         try {
             graphics.pose().translate(getLeft(), getTop());
             graphics.pose().scale(size / 16f);
-            graphics.item(stack, 0, 0);
+            // the game draws items at the size of a slot and stretches them: any other size is drawn apart
+            if (!ItemPicture.extract(graphics, stack)) graphics.item(stack, 0, 0);
             if (decorations) graphics.itemDecorations(Minecraft.getInstance().font, stack, 0, 0);
         } finally {
             graphics.pose().popMatrix();

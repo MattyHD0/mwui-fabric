@@ -399,10 +399,16 @@ final class OverlayTest {
                         LOG.info("OVERLAYTEST,row,{},width {},control {},{} px before Reset", row.option().id(), row.getWidth(),
                             control.getWidth(), reset.getLeft() - control.getRight());
                         check(control.getRight() <= reset.getLeft(), row.option().id() + " does not reach Reset");
+                        check(near(row.content().getRight() - control.getRight(), 62f), row.option().id() + " on the right, next to Reset");
+                        if (row.content().getWidth() >= 331f) check(control.getTop() < row.getTop() + 20f, row.option().id() + " beside its text");
                     });
                     var slider = find(screen.root(), dev.mwtty.mwui.component.slider.Slider.class);
                     float y = (slider.getTop() + slider.getBottom()) / 2f, left = slider.getLeft();
                     float track = slider.getChildren().getFirst().getRight();
+                    UIComponent number = find(slider, Label.class);
+                    check(near(number.getRight(), slider.getRight()), "value on the right");
+                    float gap = number.getLeft() - track;
+                    check(start == -100 ? Math.abs(gap - 8f) <= 1f : gap >= 7f, "the track leaves room for the widest value only, not " + gap);
                     click(track + 4f, y);
                     check(value.get() == start, "a click between the track and the value does nothing");
                     click(slider.getRight() - 2f, y);
@@ -435,7 +441,7 @@ final class OverlayTest {
         steps.add(() -> LiveTests.useStandardScreen(Minecraft.getInstance()));
         steps.add(() -> { });
         steps.add(() -> rows(screen.root(), row -> {
-            if (row.option().id().equals("slider")) check(near(row.content().getChildren().get(2).getWidth(), 180f), "normal width again");
+            if (row.option().id().equals("slider")) check(near(row.content().getChildren().get(2).getWidth(), 162f), "wide again, beside its text");
         }));
     }
 

@@ -2,6 +2,7 @@ package dev.mwtty.mwui.test;
 
 import dev.mwtty.mwui.component.feedback.Toast;
 import dev.mwtty.mwui.component.hud.HudPanel;
+import dev.mwtty.mwui.component.hud.ItemView;
 import dev.mwtty.mwui.core.MWComponent;
 import dev.mwtty.mwui.hud.HudAnchor;
 import dev.mwtty.mwui.hud.HudPlacement;
@@ -103,6 +104,27 @@ final class HudTest {
             near(clock.left() + clock.width() / 2f, screenW() / 2f, "centred");
             check(other.widget("status").width() > 20f, "second overlay drawn");
             shot(mc, "1-hud");
+        });
+
+        step("large items", () -> {
+            main.setEnabled(false);
+            other.add("items", new HudPlacement(HudAnchor.CENTER, 0, 0, 1.25f), () -> {
+                HudPanel items = HudPanel.row();
+                for (var item : java.util.List.of(Items.PLAYER_HEAD, Items.DRAGON_HEAD, Items.GRASS_BLOCK, Items.DIAMOND_SWORD, Items.CLOCK)) {
+                    items.add(new ItemView(new ItemStack(item)).size(64f));
+                }
+                ItemStack worn = new ItemStack(Items.IRON_CHESTPLATE);
+                worn.setDamageValue(120);
+                return items.add(new ItemView(worn).size(40f), new ItemView(new ItemStack(Items.TORCH, 42)));
+            });
+        });
+        then(() -> {
+            check(!other.widget("items").hasFailed(), "large items drawn");
+            shot(mc, "1b-large-items");
+        });
+        then(() -> {
+            other.remove("items");
+            main.setEnabled(true);
         });
 
         step("an element that throws", () -> {
