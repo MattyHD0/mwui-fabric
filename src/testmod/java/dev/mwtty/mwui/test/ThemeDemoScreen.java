@@ -7,6 +7,7 @@ import dev.mwtty.mwui.component.display.Icon;
 import dev.mwtty.mwui.component.display.Label;
 import dev.mwtty.mwui.component.feedback.ProgressBar;
 import dev.mwtty.mwui.component.input.TextInput;
+import dev.mwtty.mwui.component.layout.Flow;
 import dev.mwtty.mwui.component.layout.Stack;
 import dev.mwtty.mwui.component.select.Dropdown;
 import dev.mwtty.mwui.component.slider.Slider;
@@ -84,10 +85,10 @@ public class ThemeDemoScreen extends MWScreen {
                 apart(new Label("Show clouds"), new Toggle(false)),
                 new Checkbox("Fullscreen", true)),
             GalleryScreen.section("Profile", player,
-                Stack.horizontal().gap(6f).add(new Badge("Online", Badge.Tone.SUCCESS), new Badge("Beta", Badge.Tone.WARNING),
+                new Flow().add(new Badge("Online", Badge.Tone.SUCCESS), new Badge("Beta", Badge.Tone.WARNING),
                     new Chip("Survival").onRemove(() -> { })),
                 wide(new ProgressBar(0.6f)),
-                Stack.horizontal().gap(6f).add(new Button("Save"), new Button("Options", Button.Variant.SECONDARY).icon(Icon.Glyph.GEAR),
+                new Flow().add(new Button("Save"), new Button("Options", Button.Variant.SECONDARY).icon(Icon.Glyph.GEAR),
                     new Button("Cancel", Button.Variant.OUTLINE))),
             danger);
         page.getConstraints().setX(new CenterConstraint());

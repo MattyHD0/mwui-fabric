@@ -117,6 +117,10 @@ final class OverlayTest {
             steady("gallery tab " + GalleryScreen.TABS.get(i), () -> ((GalleryScreen) screen).tab().set(tab));
         }
         steady("themes", () -> show(new ThemeDemoScreen()));
+        steps.add(() -> {
+            grab("theme-demo");
+            insideCards(screen.root(), null);
+        });
         steady("config", () -> show(configScreen()));
         steady("HUD editor", () -> show((MWScreen) DemoHud.MAIN.editor(null)));
         Dropdown<String> plain = new Dropdown<>(FEW, "Banana"), search = new Dropdown<>(MANY, "Item 7").searchable(true);
@@ -138,6 +142,14 @@ final class OverlayTest {
         steady("toast", () -> dev.mwtty.mwui.component.feedback.Toasts.show(plain, "Saved", dev.mwtty.mwui.component.feedback.Toast.Type.SUCCESS, 1f));
         steady("dialog", () -> dev.mwtty.mwui.component.feedback.Dialog.confirm(plain, "Delete", "This text is long enough to need a second line inside of the dialog box.", "Delete", true, () -> { }));
         steady("items added later", () -> multi.value().set(List.of("Apple", "Banana", "Cherry")));
+    }
+
+    /** No button or chip reaches past the padding of the card it is in. */
+    private static void insideCards(UIComponent c, dev.mwtty.mwui.component.layout.Panel card) {
+        if (card != null && (c instanceof dev.mwtty.mwui.component.button.Button || c instanceof Chip))
+            check(c.getRight() <= card.body().getRight() + 0.5f, c.getClass().getSimpleName() + " inside of its card: " + c.getRight() + " of " + card.body().getRight());
+        var inside = c instanceof dev.mwtty.mwui.component.layout.Panel p ? p : card;
+        for (UIComponent child : c.getChildren()) insideCards(child, inside);
     }
 
     /** Every control with an icon, saved to run/overlay-test/screenshots/icons-*.png. */
@@ -386,6 +398,10 @@ final class OverlayTest {
             check(column != null || entry(8).getBottom() <= card().getBottom(), "every category inside of the card or in a scroll area");
             check(near(column.getTop(), entry(0).getTop()) && near(column.position(), 0f), "starts at the top");
             check(entry(0).getRight() <= column.getRight() - 7f, "room for the scrollbar");
+            UIComponent done = button(screen.root(), "Done");
+            float above = done.getTop() - panel().getBottom(), below = card().getBottom() - done.getBottom();
+            LOG.info("OVERLAYTEST,footer,{} px above the buttons,{} below", above, below);
+            check(Math.abs(above - below) <= 1.5f, "the same space above and below the buttons");
             spec.<Boolean>get("restart").set(false);
             HudTest.point(mc, column.getLeft() + 20f, column.getTop() + 30f);
         });

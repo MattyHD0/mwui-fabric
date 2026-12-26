@@ -44,6 +44,9 @@ import java.util.Map;
  * {@link ConfigSpec#rememberScroll} and {@link ConfigSpec#rememberState} make it open where it was left.
  */
 public class ConfigScreen extends MWScreen {
+    /** Left free below the lists: the 20 px of the buttons and 12 above them, the same as the padding of the card below. */
+    private static final float FOOTER = 32f;
+
     private final ConfigSpec spec;
     private final ConfigManager manager;
     private final Map<Option<?>, Object> snapshot = new HashMap<>();
@@ -99,14 +102,14 @@ public class ConfigScreen extends MWScreen {
         sidebar = new Sidebar(names, initialCategory());
         categoryScroll.getConstraints().setX(new PixelConstraint(0f));
         categoryScroll.getConstraints().setY(new PixelConstraint(58f));
-        categoryScroll.getConstraints().setHeight(Sizes.relativeMinus(58f + 44f));
+        categoryScroll.getConstraints().setHeight(Sizes.relativeMinus(58f + FOOTER));
         categoryScroll.add(sidebar);
         card.add(categoryScroll);
 
         // right: rows
         ScrollPanel scroll = scrollPanel;
         scroll.getConstraints().setY(new PixelConstraint(30f));
-        scroll.getConstraints().setHeight(Sizes.relativeMinus(30f + 44f));
+        scroll.getConstraints().setHeight(Sizes.relativeMinus(30f + FOOTER));
         list.getConstraints().setWidth(Sizes.relativeMinus(12f));
         scroll.add(list);
         card.add(scroll);
