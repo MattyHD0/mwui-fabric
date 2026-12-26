@@ -351,6 +351,9 @@ final class OverlayTest {
         });
         steps.add(() -> check(overlays() == 0, "popover detached"));
 
+        narrowRows();
+        sections(false);
+        sections(true);
         configScreens();
         rememberedView(false, false);
         rememberedView(true, false);
@@ -359,6 +362,198 @@ final class OverlayTest {
         rememberedState(false);
         rememberedState(true);
         rememberedParts();
+    }
+
+    /** Controls on a line of their own do not reach Reset, and only the track of a slider moves it. */
+    private static void narrowRows() {
+        for (int scale : new int[] {2, 3, 4}) {
+            for (int start : new int[] {0, 100, -100}) {
+                var spec = dev.mwtty.mwui.config.ConfigSpec.create("narrow");
+                spec.category("Dark Mode", c -> c.section("s", "Section", s -> {
+                    s.intSlider("slider", start, -100, 100).description("A description");
+                    s.range("range", new dev.mwtty.mwui.state.Range(-100, 100), -100, 100, 1);
+                    s.text("text", "text");
+                    s.dropdown("choice", "Apple", FEW);
+                    s.toggle("toggle", true);
+                }));
+                Option<Integer> value = spec.get("slider");
+                steps.add(() -> {
+                    test = "narrow rows, scale " + scale + ", value " + start;
+                    LOG.info("OVERLAYTEST,running,{}", test);
+                    Minecraft.getInstance().getWindow().setWindowed(1280, scale == 4 ? 960 : 720); // 4 needs that height
+                    Minecraft.getInstance().options.guiScale().set(scale);
+                    Minecraft.getInstance().resizeGui();
+                    show(ConfigScreen.of(spec, null, null));
+                });
+                steps.add(() -> {
+                    Minecraft.getInstance().resizeGui();
+                    find(screen.root(), Collapsible.class).open().set(true);
+                });
+                steps.add(() -> { });
+                steps.add(() -> {
+                    check(Minecraft.getInstance().getWindow().getGuiScale() == scale, "GUI scale " + scale);
+                    grab("narrow-" + scale + "-" + start);
+                    rows(screen.root(), row -> {
+                        var reset = find(row, dev.mwtty.mwui.component.button.Button.class);
+                        UIComponent control = row.content().getChildren().get(2);
+                        LOG.info("OVERLAYTEST,row,{},width {},control {},{} px before Reset", row.option().id(), row.getWidth(),
+                            control.getWidth(), reset.getLeft() - control.getRight());
+                        check(control.getRight() <= reset.getLeft(), row.option().id() + " does not reach Reset");
+                    });
+                    var slider = find(screen.root(), dev.mwtty.mwui.component.slider.Slider.class);
+                    float y = (slider.getTop() + slider.getBottom()) / 2f, left = slider.getLeft();
+                    float track = slider.getChildren().getFirst().getRight();
+                    click(track + 4f, y);
+                    check(value.get() == start, "a click between the track and the value does nothing");
+                    click(slider.getRight() - 2f, y);
+                    check(value.get() == start, "nor one on the value");
+                    HudTest.point(Minecraft.getInstance(), (left + track) / 2f, y);
+                });
+                // with the real mouse: Elementa reads where it is while dragging
+                steps.add(() -> HudTest.button(Minecraft.getInstance(), true));
+                steps.add(() -> {
+                    var slider = find(screen.root(), dev.mwtty.mwui.component.slider.Slider.class);
+                    check(slider.isDragging(), "the track starts a drag");
+                    HudTest.point(Minecraft.getInstance(), slider.getRight() + 10f, (slider.getTop() + slider.getBottom()) / 2f);
+                });
+                steps.add(() -> {
+                    check(value.get() == 100, "dragged to the maximum, not " + value.get());
+                    var slider = find(screen.root(), dev.mwtty.mwui.component.slider.Slider.class);
+                    HudTest.point(Minecraft.getInstance(), slider.getLeft() - 5f, (slider.getTop() + slider.getBottom()) / 2f);
+                });
+                steps.add(() -> {
+                    check(value.get() == -100, "dragged to the minimum, not " + value.get());
+                    HudTest.button(Minecraft.getInstance(), false);
+                });
+            }
+        }
+        steps.add(() -> {
+            test = "rows after narrow ones";
+            Minecraft.getInstance().getWindow().setWindowed(1280, 720);
+            LiveTests.useStandardScreen(Minecraft.getInstance());
+        });
+        steps.add(() -> LiveTests.useStandardScreen(Minecraft.getInstance()));
+        steps.add(() -> { });
+        steps.add(() -> rows(screen.root(), row -> {
+            if (row.option().id().equals("slider")) check(near(row.content().getChildren().get(2).getWidth(), 180f), "normal width again");
+        }));
+    }
+
+    private static void click(float x, float y) {
+        screen.getWindow().mouseClick(x, y, 0);
+        screen.getWindow().mouseRelease();
+    }
+
+    private static void rows(UIComponent c, java.util.function.Consumer<dev.mwtty.mwui.screen.SettingRow> action) {
+        if (c instanceof dev.mwtty.mwui.screen.SettingRow row) action.accept(row);
+        for (UIComponent child : c.getChildren()) rows(child, action);
+    }
+
+    private static List<String> rowIds() {
+        List<String> ids = new ArrayList<>();
+        rows(screen.root(), row -> ids.add(row.option().id()));
+        return ids;
+    }
+
+    /** Sections of a config screen: opening, searching, options that depend on others, Discard and Reset all. */
+    private static void sections(boolean remember) {
+        var spec = dev.mwtty.mwui.config.ConfigSpec.create("sections").rememberState(remember);
+        spec.category("Only", c -> {
+            c.toggle("before", true);
+            c.section("colors", "Colors", "What the section is about", s -> {
+                Option<Boolean> on = s.toggle("on", true);
+                s.toggle("grey", true).dependsOn(on, v -> v);
+                s.toggle("hidden", true).dependsOn(on, v -> v).hideWhenDisabled(true);
+            });
+            c.section("empty", "Empty", s -> { });
+            c.toggle("after", true);
+        });
+        List<String> closed = List.of("before", "after"), all = List.of("before", "on", "grey", "hidden", "after");
+        steps.add(() -> {
+            test = "sections, remember " + remember;
+            LOG.info("OVERLAYTEST,running,{}", test);
+            show(ConfigScreen.of(spec, null, null));
+        });
+        steps.add(() -> { });
+        steps.add(() -> {
+            check(rowIds().equals(closed) && shows("Colors") && !shows("Empty"), "closed at first: " + rowIds());
+            grab("sections-closed");
+            // near its bottom left corner, far from the text and the arrow; the cursor is what makes it a click
+            MWComponent header = (MWComponent) find(screen.root(), Collapsible.class).getChildren().getFirst();
+            HudTest.point(Minecraft.getInstance(), header.getLeft() + 5f, header.getBottom() - 4f);
+        });
+        steps.add(() -> HudTest.button(Minecraft.getInstance(), true));
+        steps.add(() -> HudTest.button(Minecraft.getInstance(), false));
+        steps.add(() -> { });
+        steps.add(() -> {
+            check(rowIds().equals(all), "a click anywhere on the header opens it: " + rowIds());
+            UIComponent[] first = new UIComponent[2];
+            rows(screen.root(), row -> {
+                if (row.option().id().equals("before")) first[0] = row;
+                if (row.option().id().equals("on")) first[1] = row;
+            });
+            check(near(first[1].getLeft() - first[0].getLeft(), 14f), "options indented");
+            grab("sections-open");
+            spec.<Boolean>get("on").set(false);
+        });
+        steps.add(() -> { });
+        steps.add(() -> {
+            check(rowIds().equals(List.of("before", "on", "grey", "after")), "still open, without the hidden one: " + rowIds());
+            grab("sections-grey");
+            press((MWComponent) find(screen.root(), Collapsible.class).getChildren().getFirst());
+        });
+        steps.add(() -> { });
+        steps.add(() -> {
+            check(rowIds().equals(closed), "the keyboard closes it");
+            find(screen.root(), SearchBar.class).value().set("grey");
+        });
+        steps.add(() -> { });
+        steps.add(() -> {
+            check(rowIds().equals(List.of("grey")), "the search finds options of closed sections: " + rowIds());
+            find(screen.root(), SearchBar.class).value().set("colors");
+        });
+        steps.add(() -> { });
+        steps.add(() -> {
+            check(rowIds().equals(List.of("on", "grey")), "and the name of the section: " + rowIds());
+            find(screen.root(), SearchBar.class).value().set("");
+        });
+        steps.add(() -> { });
+        steps.add(() -> {
+            check(rowIds().equals(closed), "closed after the search");
+            press((MWComponent) find(screen.root(), Collapsible.class).getChildren().getFirst());
+        });
+        steps.add(() -> press(button(screen.root(), "Discard")));
+        steps.add(() -> { });
+        steps.add(() -> {
+            check(rowIds().equals(all), "Discard puts the option back and leaves the section open: " + rowIds());
+            spec.<Boolean>get("on").set(false);
+            spec.resetAll();
+        });
+        steps.add(() -> { });
+        steps.add(() -> {
+            check(rowIds().equals(all), "and so does Reset all");
+            show(new MWScreen());
+        });
+        steps.add(() -> {
+            FirstFrames.start();
+            show(ConfigScreen.of(spec, null, null));
+        });
+        steps.add(() -> { });
+        steps.add(() -> {
+            List<String> changes = FirstFrames.stop();
+            changes.forEach(c -> LOG.info("OVERLAYTEST,flicker,{},{}", test, c));
+            check(changes.isEmpty(), "no flicker");
+            check(rowIds().equals(remember ? all : closed), "opens as it was left only if asked to: " + rowIds());
+        });
+    }
+
+    private static dev.mwtty.mwui.component.button.Button button(UIComponent c, String text) {
+        if (c instanceof dev.mwtty.mwui.component.button.Button b && shows(b, text)) return b;
+        for (UIComponent child : c.getChildren()) {
+            var found = button(child, text);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     private record Nested(String value) { }

@@ -55,8 +55,8 @@ public final class ConfigSpec {
     public boolean remembersScroll() { return rememberScroll; }
 
     /**
-     * The settings screen keeps the rest of its state: the text of the search, and the sections ({@code Collapsible})
-     * and tabs ({@code Tabs}) inside the controls. Off by default, and independent of the other two.
+     * The settings screen keeps the rest of its state: the text of the search, which sections
+     * ({@link ConfigCategory#section}) are open, and the {@code Collapsible} and {@code Tabs} inside the controls. Off by default, and independent of the other two.
      */
     public ConfigSpec rememberState(boolean remember) { this.rememberState = remember; return this; }
 

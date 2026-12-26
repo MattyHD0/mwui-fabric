@@ -58,6 +58,8 @@ public class SettingRow extends RoundedBox {
         control = ControlRegistry.create(option);
         control.getConstraints().setX(new PixelConstraint(PAD + RESET_W, true, false));
         control.getConstraints().setY(new CenterConstraint());
+        // on a line of its own in a narrow row, it stops before Reset
+        Sizes.limitWidth(control, Sizes.relativeMinus(PAD * 2 + RESET_W));
         content().addChild(control);
 
         reset = new Button("Reset", Button.Variant.GHOST).size(Button.Size.SM).onClick(option::reset);

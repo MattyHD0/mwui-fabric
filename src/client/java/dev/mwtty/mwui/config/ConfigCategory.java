@@ -1,98 +1,66 @@
 package dev.mwtty.mwui.config;
 
-import dev.mwtty.mwui.state.Keybind;
-import dev.mwtty.mwui.state.Range;
-
-import java.awt.Color;
-import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
 
-/** A named group of options. Add options with the builder methods ({@link #toggle}, {@link #slider}, ...). */
-public final class ConfigCategory {
+/**
+ * A named group of options. Add options with the builder methods ({@link #toggle}, {@link #slider}, ...), and group
+ * some of them under a header that opens and closes with {@link #section}.
+ */
+public final class ConfigCategory extends OptionGroup {
     private final ConfigSpec spec;
     private final String id;
     private final String name;
-    private final List<Option<?>> options = new ArrayList<>();
+    private final List<ConfigEntry> entries = new ArrayList<>();
 
     ConfigCategory(ConfigSpec spec, String name) {
         this.spec = spec;
         this.name = name;
-        this.id = name.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", "_");
+        this.id = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_");
     }
 
     public String id() { return id; }
 
     public String name() { return name; }
 
-    public List<Option<?>> options() { return List.copyOf(options); }
+    /** Every option of the category, also the ones inside its sections. */
+    public List<Option<?>> options() {
+        List<Option<?>> all = new ArrayList<>();
+        for (ConfigEntry e : entries) {
+            switch (e) {
+                case Option<?> o -> all.add(o);
+                case ConfigSection s -> all.addAll(s.options());
+            }
+        }
+        return List.copyOf(all);
+    }
 
-    /** Registers an option (ids are unique across the whole spec). */
+    /** What the settings screen shows, in order: options and sections. */
+    public List<ConfigEntry> entries() { return List.copyOf(entries); }
+
+    @Override
     public <T> Option<T> add(Option<T> option) {
         spec.register(option);
-        options.add(option);
+        entries.add(option);
         return option;
     }
 
-    // ---- builders ----
-
-    public Option<Boolean> toggle(String id, boolean def) {
-        return add(new Option<>(id, Boolean.class, def)).meta("control", "toggle");
+    /**
+     * Adds (or reopens) a section: options under a header that shows or hides them, closed at first. It only changes
+     * how they are shown: in the file they are saved like the other options of the category, so they can be moved in or
+     * out of a section later. Whether it is open is not a setting; {@link ConfigSpec#rememberState} remembers it.
+     *
+     * @param id unique in the category
+     */
+    public ConfigSection section(String id, String name, String description, Consumer<ConfigSection> body) {
+        ConfigSection section = null;
+        for (ConfigEntry e : entries) if (e instanceof ConfigSection s && s.id().equals(id)) section = s;
+        if (section == null) entries.add(section = new ConfigSection(spec, id, name, description));
+        body.accept(section);
+        return section;
     }
 
-    public Option<Double> slider(String id, double def, double min, double max, double step) {
-        return add(new Option<>(id, Double.class, def)).meta("control", "slider").meta("min", min).meta("max", max).meta("step", step)
-            .sanitizer(v -> Math.max(min, Math.min(max, v)));
-    }
-
-    public Option<Float> floatSlider(String id, float def, float min, float max, float step) {
-        return add(new Option<>(id, Float.class, def)).meta("control", "slider").meta("min", (double) min).meta("max", (double) max)
-            .meta("step", (double) step).sanitizer(v -> Math.max(min, Math.min(max, v)));
-    }
-
-    public Option<Integer> intSlider(String id, int def, int min, int max) {
-        return add(new Option<>(id, Integer.class, def)).meta("control", "slider").meta("min", (double) min).meta("max", (double) max)
-            .meta("step", 1.0).sanitizer(v -> Math.max(min, Math.min(max, v)));
-    }
-
-    /** Like {@link #slider} but edited in a number field. */
-    public Option<Double> number(String id, double def, double min, double max, double step) {
-        return slider(id, def, min, max, step).meta("control", "number");
-    }
-
-    public Option<Integer> intNumber(String id, int def, int min, int max) {
-        return intSlider(id, def, min, max).meta("control", "number");
-    }
-
-    public Option<String> text(String id, String def) {
-        return add(new Option<>(id, String.class, def)).meta("control", "text");
-    }
-
-    /** A choice among fixed strings. */
-    public Option<String> dropdown(String id, String def, List<String> choices) {
-        return add(new Option<>(id, String.class, def)).meta("control", "dropdown").meta("choices", List.copyOf(choices))
-            .validator(v -> choices.contains(v) ? null : "Not one of: " + choices);
-    }
-
-    public <E extends Enum<E>> Option<E> enumOf(String id, E def) {
-        return add(new Option<>(id, def.getDeclaringClass(), def)).meta("control", "enum");
-    }
-
-    public Option<Color> color(String id, Color def, boolean withAlpha) {
-        return add(new Option<>(id, Color.class, def)).meta("control", "color").meta("alpha", withAlpha);
-    }
-
-    public Option<Keybind> keybind(String id, Keybind def) {
-        return add(new Option<>(id, Keybind.class, def)).meta("control", "keybind");
-    }
-
-    public Option<List<String>> stringList(String id, List<String> def) {
-        Type listOfString = new com.google.gson.reflect.TypeToken<List<String>>() {}.getType();
-        return add(new Option<>(id, listOfString, List.copyOf(def))).meta("control", "list");
-    }
-
-    public Option<Range> range(String id, Range def, double min, double max, double step) {
-        return add(new Option<>(id, Range.class, def)).meta("control", "range").meta("min", min).meta("max", max).meta("step", step)
-            .sanitizer(r -> new Range(Math.max(min, Math.min(max, r.low())), Math.max(min, Math.min(max, r.high()))));
-    }
+    public ConfigSection section(String id, String name, Consumer<ConfigSection> body) { return section(id, name, "", body); }
 }

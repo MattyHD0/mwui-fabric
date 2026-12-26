@@ -734,6 +734,10 @@ public final class MyConfig {
             c.enumOf("quality", Quality.MEDIUM);
             c.stringList("friends", List.of("Alex"));
             c.range("band", new Range(20, 60), 0, 100, 1);
+            c.section("advanced", "Advanced", "Rarely needed", s -> {   // header that opens and closes
+                s.toggle("debug", false);
+                s.intSlider("threads", 2, 1, 8);
+            });
         });
 
         manager = ConfigManager.forMod(SPEC);       // file config/mymod.json
@@ -748,6 +752,8 @@ public final class MyConfig {
 ```
 
 Types available in `ConfigCategory`: `toggle`, `slider`, `floatSlider`, `intSlider`, `number`, `intNumber`, `text`, `dropdown`, `enumOf`, `color`, `keybind`, `stringList`, `range`. Every option supports `name`, `description`, `requiresRestart`, `validator`, `sanitizer`, `dependsOn`, `hideWhenDisabled` and `meta`.
+
+`section(id, name, description, body)` groups options of a category under a header that shows or hides them, closed at first. Inside it you have the same types. It only changes the screen: the options are saved like the rest of the category, the search also finds the ones in closed sections, and whether a section is open is not a setting, so **Reset all** and **Discard** leave it alone. To keep it for the next time, use [`rememberState`](#automatic-screen-and-mod-menu).
 
 ### With annotations
 
@@ -840,7 +846,7 @@ It can open as it was left. The settings are independent and off by default:
 ```java
 SPEC.rememberCategory(true)  // opens on the category it was closed on
     .rememberScroll(true)    // each category keeps its scroll position
-    .rememberState(true);    // the search, and the Collapsible and Tabs inside your custom controls
+    .rememberState(true);    // the search, the open sections, and the Collapsible and Tabs inside your custom controls
 SPEC.rememberAll(true);      // or the three of them
 ```
 

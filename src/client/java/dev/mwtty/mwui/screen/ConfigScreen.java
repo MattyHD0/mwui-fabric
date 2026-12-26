@@ -11,7 +11,9 @@ import dev.mwtty.mwui.component.layout.Sidebar;
 import dev.mwtty.mwui.component.layout.Stack;
 import dev.mwtty.mwui.component.layout.Tabs;
 import dev.mwtty.mwui.config.ConfigCategory;
+import dev.mwtty.mwui.config.ConfigEntry;
 import dev.mwtty.mwui.config.ConfigManager;
+import dev.mwtty.mwui.config.ConfigSection;
 import dev.mwtty.mwui.config.ConfigSpec;
 import dev.mwtty.mwui.config.Option;
 import dev.mwtty.mwui.core.Deferred;
@@ -36,7 +38,7 @@ import java.util.Map;
 
 /**
  * Settings screen generated from a {@link ConfigSpec}: category sidebar, search, one {@link SettingRow} per
- * option, and Reset all / Discard / Done. Changes apply live; Done (or Esc) saves and closes, Discard puts back
+ * option (the ones of a {@link ConfigSection} under its header), and Reset all / Discard / Done. Changes apply live; Done (or Esc) saves and closes, Discard puts back
  * the values the screen was opened with and stays open. {@link ConfigSpec#rememberCategory},
  * {@link ConfigSpec#rememberScroll} and {@link ConfigSpec#rememberState} make it open where it was left.
  */
@@ -47,6 +49,7 @@ public class ConfigScreen extends MWScreen {
     /** Most recent value of each option that passed its validator. */
     private final Map<Option<?>, Object> lastValid = new HashMap<>();
     private final Map<Option<?>, SettingRow> rows = new HashMap<>();
+    private final Map<ConfigSection, SectionRow> sections = new HashMap<>();
     private final Sidebar sidebar;
     private final SearchBar search = new SearchBar();
     private final Stack list = Stack.vertical().gap(8f);
@@ -133,7 +136,7 @@ public class ConfigScreen extends MWScreen {
         }
         // Filled right now, not at the end of the tick: the scroll area divides by its content height, so an
         // empty list on the first frame gives NaN bounds and Elementa aborts the draw (crashing the game).
-        apply(build(), current());
+        apply();
     }
 
     /** Adds a button that opens the editor of the mod's HUD and comes back here afterwards. */
@@ -219,6 +222,23 @@ public class ConfigScreen extends MWScreen {
         });
     }
 
+    /** The section with these rows in it; it stays open or closed when they change. */
+    private SectionRow section(ConfigCategory category, ConfigSection section, List<SettingRow> inside) {
+        SectionRow row = sections.computeIfAbsent(section, s -> {
+            SectionRow made = new SectionRow(s);
+            if (spec.remembersState()) made.remember(spec.viewState(), "section/" + category.id() + "/" + s.id());
+            return made;
+        });
+        row.content(inside.toArray(new UIComponent[0]));
+        return row;
+    }
+
+    private List<SettingRow> visibleRows(List<Option<?>> options) {
+        List<SettingRow> visible = new ArrayList<>();
+        for (Option<?> o : options) if (visible(o)) visible.add(row(o));
+        return visible;
+    }
+
     /** Connects the sections and tabs under {@code c}, also the ones inside a closed section or another tab. */
     private void rememberInside(UIComponent c, String key) {
         List<? extends UIComponent> children = c.getChildren();
@@ -236,11 +256,7 @@ public class ConfigScreen extends MWScreen {
     private static boolean visible(Option<?> o) { return !(o.hidesWhenDisabled() && !o.isEnabled()); }
 
     /** Rows are swapped at the end of the tick: this runs from clicks and typing, mid-event. */
-    private void rebuild() {
-        List<UIComponent> items = build();
-        ConfigCategory category = current();
-        Deferred.later(() -> apply(items, category));
-    }
+    private void rebuild() { Deferred.later(this::apply); }
 
     private int initialCategory() {
         if (!spec.remembersCategory()) return 0;
@@ -261,15 +277,22 @@ public class ConfigScreen extends MWScreen {
         if (shown != null) spec.scrollPositions().put(shown.id(), scrollPanel.position());
     }
 
-    private void apply(List<UIComponent> items, ConfigCategory category) {
+    private void apply() {
+        ConfigCategory category = current();
         boolean moved = category != shown;
         if (moved) storeScroll();
         shown = category;
-        for (UIComponent c : new ArrayList<>(list.getChildren())) list.removeChild(c);
-        list.add(items.toArray(new UIComponent[0]));
+        // the rows are reused, and search results show the ones of a section outside of it
+        clear(list);
+        for (SectionRow s : sections.values()) clear(s.body());
+        list.add(build().toArray(new UIComponent[0]));
         if (moved && spec.remembersScroll()) {
             scrollPanel.scrollTo(category == null ? 0f : spec.scrollPositions().getOrDefault(category.id(), 0f));
         }
+    }
+
+    private static void clear(Stack stack) {
+        for (UIComponent c : new ArrayList<>(stack.getChildren())) stack.removeChild(c);
     }
 
     private List<UIComponent> build() {
@@ -278,13 +301,25 @@ public class ConfigScreen extends MWScreen {
         if (q.isEmpty()) {
             ConfigCategory cat = selectedCategory();
             items.add(Label.heading(cat.name()));
-            for (Option<?> o : cat.options()) if (visible(o)) items.add(row(o));
+            for (ConfigEntry e : cat.entries()) {
+                switch (e) {
+                    case Option<?> o -> items.addAll(visibleRows(List.of(o)));
+                    case ConfigSection s -> {
+                        List<SettingRow> inside = visibleRows(s.options());
+                        if (!inside.isEmpty()) items.add(section(cat, s, inside));
+                    }
+                }
+            }
         } else {
             for (ConfigCategory cat : spec.categories()) {
                 List<UIComponent> hits = new ArrayList<>();
-                for (Option<?> o : cat.options()) {
-                    String hay = (o.name() + " " + o.description() + " " + cat.name()).toLowerCase(Locale.ROOT);
-                    if (visible(o) && hay.contains(q)) hits.add(row(o));
+                for (ConfigEntry e : cat.entries()) {
+                    switch (e) {
+                        case Option<?> o -> addIfMatches(o, cat.name(), q, hits);
+                        case ConfigSection s -> {
+                            for (Option<?> o : s.options()) addIfMatches(o, s.name() + " " + cat.name(), q, hits);
+                        }
+                    }
                 }
                 if (!hits.isEmpty()) {
                     items.add(Label.muted(cat.name()));
@@ -294,5 +329,11 @@ public class ConfigScreen extends MWScreen {
             if (items.isEmpty()) items.add(Label.muted("No settings match \"" + search.getText().trim() + "\""));
         }
         return items;
+    }
+
+    /** @param group names of what the option is in: searching for them finds it too */
+    private void addIfMatches(Option<?> o, String group, String query, List<UIComponent> hits) {
+        String text = (o.name() + " " + o.description() + " " + group).toLowerCase(Locale.ROOT);
+        if (visible(o) && text.contains(query)) hits.add(row(o));
     }
 }

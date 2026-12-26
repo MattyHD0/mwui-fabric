@@ -226,6 +226,37 @@ class ConfigTest {
     }
 
     @Test
+    void sectionsOnlyChangeHowOptionsAreShown(@TempDir Path dir) throws Exception {
+        ConfigSpec spec = ConfigSpec.create("t").rememberState(true);
+        spec.category("A", c -> {
+            c.toggle("first", true);
+            c.section("more", "More", "Details", s -> s.intSlider("inside", 5, 0, 10));
+            c.toggle("last", true);
+            c.section("more", "More", s -> s.toggle("late", false));
+        });
+        ConfigCategory a = spec.category("A");
+        assertEquals(List.of("first", "more", "last"), a.entries().stream().map(ConfigEntry::id).toList());
+        assertEquals(List.of("first", "inside", "late", "last"), a.options().stream().map(Option::id).toList());
+        assertThrows(IllegalArgumentException.class, () -> a.section("other", "Other", s -> s.toggle("first", true)));
+
+        spec.<Integer>get("inside").set(8);
+        var open = dev.mwtty.mwui.state.Observable.of(false);
+        spec.viewState().track("section/a/more", open);
+        open.set(true);
+        Path f = dir.resolve("t.json");
+        new ConfigManager(spec, f).save();
+        spec.resetAll();
+        assertEquals(5, spec.get("inside").get());
+        assertTrue(open.get());
+
+        // the same file, read by a config without the section
+        ConfigSpec flat = ConfigSpec.create("t");
+        flat.category("A", c -> c.intSlider("inside", 5, 0, 10));
+        new ConfigManager(flat, f).load();
+        assertEquals(8, flat.get("inside").get());
+    }
+
+    @Test
     void migrationsRunInOrder(@TempDir Path dir) throws Exception {
         Path f = dir.resolve("t.json");
         Files.writeString(f, "{\"version\":1,\"options\":{\"general\":{\"oldName\":\"Zed\"}}}");

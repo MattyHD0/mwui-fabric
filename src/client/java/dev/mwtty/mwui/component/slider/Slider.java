@@ -85,9 +85,9 @@ public class Slider extends MWComponent {
         area.addChild(thumb);
 
         // Elementa delivers click and drag events to every component, wherever the mouse is, so we
-        // only start a drag from a press that lands on this slider and end it on any release.
+        // only start a drag from a press that lands on the track (not on the value beside it) and end it on any release.
         onMouseClickConsumer(e -> {
-            if (isDisabled() || e.getMouseButton() != 0 || !isPointInside(e.getAbsoluteX(), e.getAbsoluteY())) return;
+            if (isDisabled() || e.getMouseButton() != 0 || !area.isPointInside(e.getAbsoluteX(), e.getAbsoluteY())) return;
             dragging = true;
             setFromAbsoluteX(e.getAbsoluteX());
         });

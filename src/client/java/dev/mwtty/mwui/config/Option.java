@@ -17,7 +17,7 @@ import java.util.function.UnaryOperator;
  * One configurable setting: a typed, observable value with a default, a sanitizer (clamping, rounding),
  * a validator, optional dependencies on other options, and UI hints in {@link #meta()}.
  */
-public final class Option<T> {
+public final class Option<T> implements ConfigEntry {
     private final String id;
     private final Type type;
     private final T defaultValue;
@@ -47,6 +47,7 @@ public final class Option<T> {
 
     // ---- value ----
 
+    @Override
     public String id() { return id; }
 
     public Type type() { return type; }
@@ -72,10 +73,12 @@ public final class Option<T> {
 
     // ---- configuration (fluent) ----
 
+    @Override
     public String name() { return name; }
 
     public Option<T> name(String name) { this.name = name; return this; }
 
+    @Override
     public String description() { return description; }
 
     public Option<T> description(String description) { this.description = description; return this; }

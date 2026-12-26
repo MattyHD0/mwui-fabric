@@ -10,33 +10,36 @@ import dev.mwtty.mwui.state.ViewState;
 import dev.mwtty.mwui.theme.Theme;
 import dev.mwtty.mwui.theme.Tokens;
 import gg.essential.elementa.UIComponent;
-import gg.essential.elementa.components.UIContainer;
 import gg.essential.elementa.constraints.CenterConstraint;
-import gg.essential.elementa.constraints.ChildBasedSizeConstraint;
 import gg.essential.elementa.constraints.PixelConstraint;
 import gg.essential.elementa.constraints.RelativeConstraint;
+
+import java.util.function.Function;
 
 /** Header that shows or hides a body when clicked (accordion section). */
 public class Collapsible extends Stack {
     private final Observable<Boolean> open;
-    private final Header header;
+    private final MWComponent header;
     private final Stack body = Stack.vertical().gap(8f);
-    private final UIContainer holder = new UIContainer();
     private boolean mounted;
 
-    public Collapsible(String title, boolean initiallyOpen) {
+    public Collapsible(String title, boolean initiallyOpen) { this(open -> new Header(title, open), initiallyOpen); }
+
+    /**
+     * With a header of your own: {@code header} gets whether the section is open and makes a component that changes it
+     * when clicked. It is restyled every time the section opens or closes.
+     */
+    public Collapsible(Function<Observable<Boolean>, MWComponent> header, boolean initiallyOpen) {
         super(Direction.VERTICAL);
         gap(4f);
         open = Observable.of(initiallyOpen);
-        header = new Header(title);
-        holder.getConstraints().setWidth(new RelativeConstraint(1f));
-        holder.getConstraints().setHeight(new ChildBasedSizeConstraint());
+        this.header = header.apply(open);
         body.getConstraints().setX(new PixelConstraint(14f));
         body.getConstraints().setWidth(Sizes.relativeMinus(14f));
-        add(header, holder);
-        if (initiallyOpen) { holder.addChild(body); mounted = true; }
+        add(this.header);
+        sync();
         open.onChange(o -> {
-            header.refresh(true);
+            this.header.refresh(true);
             Deferred.later(this::sync);
         });
     }
@@ -61,15 +64,17 @@ public class Collapsible extends Stack {
     private void sync() {
         boolean want = open.get();
         if (want == mounted) return;
-        if (want) holder.addChild(body); else holder.removeChild(body);
+        if (want) add(body); else removeChild(body);
         mounted = want;
     }
 
-    private final class Header extends MWComponent {
+    private static final class Header extends MWComponent {
         final Icon chevron = new Icon(Icon.Glyph.CHEVRON_RIGHT).color(Tokens.TEXT_MUTED);
         final Label title;
+        final Observable<Boolean> open;
 
-        Header(String text) {
+        Header(String text, Observable<Boolean> open) {
+            this.open = open;
             setFocusable(true);
             getConstraints().setWidth(new RelativeConstraint(1f));
             getConstraints().setHeight(new PixelConstraint(20f));
