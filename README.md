@@ -688,7 +688,7 @@ Theme classic = Themes.DARK.with(Tokens.FONT, FontFamily.MINECRAFT);
 Theme mine    = Themes.DARK.with(Tokens.FONT, FontFamily.of("/assets/mymod/fonts/title.ttf", "verdana.ttf", "arial.ttf"));
 ```
 
-A name is a file in the font folders of the system; one that starts with `/` is a resource of your mod (`.ttf`, `.otf` or `.ttc`). Every font is scaled so that its capitals are as tall as those of Minecraft, so it fits the same controls. Text is drawn at the exact size in pixels of the screen and supports the `§` formatting codes.
+A name is a file in the font folders of the system; one that starts with `/` is a resource of your mod (`.ttf`, `.otf` or `.ttc`). Every font is scaled so that its capitals are as tall as those of Minecraft, so it fits the same controls. Text is drawn at the exact size in pixels of the screen (that of Minecraft, made of pixels, is rounded to whole ones) and supports the `§` formatting codes.
 
 In your own components `Label` and `Paragraph` follow the theme by themselves. For a plain Elementa text, create a `TextStyle` with it and call `textStyle.apply(theme, 1f)` in `restyle`. To measure text use `theme.get(Tokens.FONT).width(text)`, not `UGraphics.getStringWidth`.
 

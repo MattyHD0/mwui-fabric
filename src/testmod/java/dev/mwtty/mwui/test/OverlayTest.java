@@ -92,6 +92,14 @@ final class OverlayTest {
         show(next);
     }
 
+    /** The panorama behind the screens moves, which changes the pixels. */
+    private static void blackBackground() {
+        var plain = new gg.essential.elementa.components.UIBlock(Color.BLACK);
+        plain.getConstraints().setWidth(new gg.essential.elementa.constraints.RelativeConstraint(1f));
+        plain.getConstraints().setHeight(new gg.essential.elementa.constraints.RelativeConstraint(1f));
+        screen.root().insertChildAt(plain, 0);
+    }
+
     /** Opens something and checks that nothing in it moves or changes size after it is first drawn. */
     private static void steady(String name, Runnable open) {
         steps.add(() -> {
@@ -230,6 +238,54 @@ final class OverlayTest {
         });
     }
 
+    /** Text is drawn with the size it was given, also when that is not a whole number of pixels, and measured with it. */
+    private static void addTextSizeTests() {
+        String text = "HHHHHHHHHH";
+        float[] sizes = {0.75f, 0.85f, 1f, 1.25f, 1.375f, 2.25f}; // the third is what the others are compared with
+        List<Label> labels = new ArrayList<>();
+        steps.add(() -> {
+            test = "text sizes";
+            LOG.info("OVERLAYTEST,running,{}", test);
+            showColumn();
+            blackBackground();
+            for (float size : sizes) {
+                Label label = new Label(text).scale(size).color(t -> Color.WHITE);
+                labels.add(label);
+                column.add(label);
+            }
+        });
+        steps.add(() -> { });
+        steps.add(() -> net.minecraft.client.Screenshot.takeScreenshot(Minecraft.getInstance().gameRenderer.mainRenderTarget(), image -> {
+            try (image) {
+                for (Label label : labels) textInk.add(ink(image, label));
+            }
+        }));
+        steps.add(() -> grab("text-sizes"));
+        steps.add(() -> {
+            check(textInk.size() == sizes.length, "the screenshot was taken");
+            float normal = Themes.DARK.get(Tokens.FONT).width(text);
+            for (int i = 0; i < sizes.length; i++) {
+                float expected = normal * sizes[i];
+                LOG.info("OVERLAYTEST,text size,{},measured {} of {},drawn {} of {} pixels", sizes[i], labels.get(i).getWidth(), expected, textInk.get(i), textInk.get(2) * sizes[i]);
+                check(Math.abs(labels.get(i).getWidth() - expected) <= 0.6f, "a text of size " + sizes[i] + " is measured with it");
+                check(Math.abs(textInk.get(i) - textInk.get(2) * sizes[i]) <= 2, "a text of size " + sizes[i] + " is drawn with it");
+            }
+        });
+    }
+
+    private static final List<Integer> textInk = new ArrayList<>();
+
+    /** Pixels from the first to the last light column in the row of a label, up to twice its width. */
+    private static int ink(com.mojang.blaze3d.platform.NativeImage image, Label label) {
+        int first = -1, last = -1, y = Math.round((label.getTop() + label.getHeight() * 0.4f) * 2);
+        for (int x = Math.round(label.getLeft() * 2) - 2; x < Math.min(image.getWidth(), (label.getLeft() + label.getWidth() * 2) * 2); x++) {
+            if ((image.getPixel(x, y) >> 8 & 0xFF) < 0x90) continue;
+            if (first < 0) first = x;
+            last = x;
+        }
+        return last - first + 1;
+    }
+
     /** Every button is as wide as its text needs in the new font. */
     private static void fitsText(UIComponent c, dev.mwtty.mwui.font.FontFamily font) {
         if (c instanceof dev.mwtty.mwui.component.button.Button b) {
@@ -297,6 +353,7 @@ final class OverlayTest {
         addFirstFrameTests();
         addIconShots();
         addFontTests();
+        addTextSizeTests();
         steps.add(() -> showColumn());
         removedWhileOpen("dropdown", new Dropdown<>(FEW, null).searchable(true));
         removedWhileOpen("plain dropdown", new Dropdown<>(FEW, null));
@@ -390,10 +447,7 @@ final class OverlayTest {
             test = "focus outlines";
             LOG.info("OVERLAYTEST,running,{}", test);
             showColumn();
-            var plain = new gg.essential.elementa.components.UIBlock(Color.BLACK); // the panorama behind moves
-            plain.getConstraints().setWidth(new gg.essential.elementa.constraints.RelativeConstraint(1f));
-            plain.getConstraints().setHeight(new gg.essential.elementa.constraints.RelativeConstraint(1f));
-            screen.root().insertChildAt(plain, 0);
+            blackBackground();
             column.add(list, segments, ghost, outline);
             HudTest.point(Minecraft.getInstance(), 1f, 1f);
         });
