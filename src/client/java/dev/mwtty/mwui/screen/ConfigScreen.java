@@ -17,6 +17,7 @@ import dev.mwtty.mwui.config.ConfigSection;
 import dev.mwtty.mwui.config.ConfigSpec;
 import dev.mwtty.mwui.config.Option;
 import dev.mwtty.mwui.core.Deferred;
+import dev.mwtty.mwui.core.MWComponent;
 import dev.mwtty.mwui.core.Screens;
 import dev.mwtty.mwui.core.Sizes;
 import dev.mwtty.mwui.hud.ModHud;
@@ -51,6 +52,7 @@ public class ConfigScreen extends MWScreen {
     private final Map<Option<?>, SettingRow> rows = new HashMap<>();
     private final Map<ConfigSection, SectionRow> sections = new HashMap<>();
     private final Sidebar sidebar;
+    private final ScrollPanel categoryScroll = new ScrollPanel(0f);
     private final SearchBar search = new SearchBar();
     private final Stack list = Stack.vertical().gap(8f);
     private final ScrollPanel scrollPanel = new ScrollPanel();
@@ -95,9 +97,11 @@ public class ConfigScreen extends MWScreen {
 
         List<String> names = spec.categories().stream().map(ConfigCategory::name).toList();
         sidebar = new Sidebar(names, initialCategory());
-        sidebar.getConstraints().setX(new PixelConstraint(0f));
-        sidebar.getConstraints().setY(new PixelConstraint(58f));
-        card.add(sidebar);
+        categoryScroll.getConstraints().setX(new PixelConstraint(0f));
+        categoryScroll.getConstraints().setY(new PixelConstraint(58f));
+        categoryScroll.getConstraints().setHeight(Sizes.relativeMinus(58f + 44f));
+        categoryScroll.add(sidebar);
+        card.add(categoryScroll);
 
         // right: rows
         ScrollPanel scroll = scrollPanel;
@@ -122,10 +126,11 @@ public class ConfigScreen extends MWScreen {
         card.add(restartNote, buttons);
         // starting values for the first frame; ColumnLayout narrows them on small windows
         search.getConstraints().setWidth(new PixelConstraint(150f));
-        sidebar.getConstraints().setWidth(new PixelConstraint(150f));
+        categoryScroll.getConstraints().setWidth(new PixelConstraint(150f));
         scrollPanel.getConstraints().setX(new PixelConstraint(164f));
         scrollPanel.getConstraints().setWidth(Sizes.relativeMinus(164f));
         root().addChild(new ColumnLayout(card));
+        root().addChild(new CategoryReveal());
 
         if (spec.remembersState()) spec.viewState().track("search", search.value());
         sidebar.selected().onChange(i -> rebuild());
@@ -150,7 +155,7 @@ public class ConfigScreen extends MWScreen {
     }
 
     /** The category column takes 28% of the card (96 to 150 px), so narrow windows keep room for the rows. */
-    private final class ColumnLayout extends dev.mwtty.mwui.core.MWComponent {
+    private final class ColumnLayout extends MWComponent {
         private final Panel card;
         private float applied = Float.NaN;
 
@@ -167,9 +172,60 @@ public class ConfigScreen extends MWScreen {
             if (inner <= 0f || side == applied) return;
             applied = side;
             search.getConstraints().setWidth(new PixelConstraint(side));
-            sidebar.getConstraints().setWidth(new PixelConstraint(side));
+            categoryScroll.getConstraints().setWidth(new PixelConstraint(side));
             scrollPanel.getConstraints().setX(new PixelConstraint(side + 14f));
             scrollPanel.getConstraints().setWidth(Sizes.relativeMinus(side + 14f));
+        }
+    }
+
+    /**
+     * Leaves room for the scrollbar when the categories do not fit, and scrolls just enough to show the selected one
+     * when it or the height changes, and the one the keyboard moves to.
+     */
+    private final class CategoryReveal extends MWComponent {
+        private int selected = -1;
+        private MWComponent focused;
+        private float height = Float.NaN;
+        private Boolean overflowing;
+
+        CategoryReveal() {
+            getConstraints().setWidth(new PixelConstraint(0f));
+            getConstraints().setHeight(new PixelConstraint(0f));
+        }
+
+        @Override
+        protected void onFrame() {
+            float view = categoryScroll.getHeight(), content = sidebar.getHeight();
+            if (view <= 0f || content <= 0f) return;
+            boolean overflow = content > view + 0.5f;
+            if (overflowing == null || overflow != overflowing) {
+                overflowing = overflow;
+                sidebar.getConstraints().setWidth(overflow ? Sizes.relativeMinus(10f) : new RelativeConstraint(1f));
+            }
+
+            MWComponent focus = null;
+            for (UIComponent c : sidebar.getChildren()) {
+                if (!(c instanceof MWComponent entry)) continue;
+                if (entry.isPressed()) return; // moving it away from the cursor before the release would lose the click
+                if (entry.isFocused()) focus = entry;
+            }
+            int now = sidebar.selected().get();
+            boolean resized = view != height;
+            UIComponent target = null;
+            if (now != selected || resized) target = now >= 0 && now < sidebar.getChildren().size() ? sidebar.getChildren().get(now) : null;
+            else if (focus != focused) target = focus;
+            selected = now;
+            focused = focus;
+            height = view;
+            if (target == null && !resized) return;
+
+            float position = categoryScroll.position(), next = position;
+            if (target != null) {
+                float top = target.getTop() - sidebar.getTop();
+                next = Math.min(top, Math.max(next, top + target.getHeight() - view));
+            }
+            next = Math.max(0f, Math.min(next, content - view));
+            if (next != position) categoryScroll.scrollTo(next);
         }
     }
 
@@ -264,11 +320,13 @@ public class ConfigScreen extends MWScreen {
         return Math.max(0, ids.indexOf(spec.lastCategory()));
     }
 
+    /** Null if there are no categories. */
     private ConfigCategory selectedCategory() {
+        if (spec.categories().isEmpty()) return null;
         return spec.categories().get(Math.max(0, Math.min(sidebar.selected().get(), spec.categories().size() - 1)));
     }
 
-    /** The category to show, or null for search results. */
+    /** The category to show, or null for search results or if there are none. */
     private ConfigCategory current() { return query().isEmpty() ? selectedCategory() : null; }
 
     private String query() { return search.getText().trim().toLowerCase(Locale.ROOT); }
@@ -300,6 +358,7 @@ public class ConfigScreen extends MWScreen {
         List<UIComponent> items = new ArrayList<>();
         if (q.isEmpty()) {
             ConfigCategory cat = selectedCategory();
+            if (cat == null) return List.of(Label.muted("No settings"));
             items.add(Label.heading(cat.name()));
             for (ConfigEntry e : cat.entries()) {
                 switch (e) {

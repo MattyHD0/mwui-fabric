@@ -362,6 +362,180 @@ final class OverlayTest {
         rememberedState(false);
         rememberedState(true);
         rememberedParts();
+        manyCategories();
+        noCategories();
+    }
+
+    /** More categories than fit: the list scrolls inside of the card, and the selected or focused one is in view. */
+    private static void manyCategories() {
+        var spec = categories(9).rememberAll(true);
+        spec.categories().getFirst().toggle("restart", true).requiresRestart(true);
+        Minecraft mc = Minecraft.getInstance();
+        steps.add(() -> {
+            test = "many categories";
+            LOG.info("OVERLAYTEST,running,{}", test);
+            mc.options.guiScale().set(3);
+            mc.resizeGui();
+            show(ConfigScreen.of(spec, null, null));
+        });
+        steps.add(() -> { });
+        steps.add(() -> {
+            grab("categories-top");
+            var column = categoryPanel();
+            LOG.info("OVERLAYTEST,categories,card bottom {},last entry bottom {}", card().getBottom(), entry(8).getBottom());
+            check(column != null || entry(8).getBottom() <= card().getBottom(), "every category inside of the card or in a scroll area");
+            check(near(column.getTop(), entry(0).getTop()) && near(column.position(), 0f), "starts at the top");
+            check(entry(0).getRight() <= column.getRight() - 7f, "room for the scrollbar");
+            spec.<Boolean>get("restart").set(false);
+            HudTest.point(mc, column.getLeft() + 20f, column.getTop() + 30f);
+        });
+        steps.add(() -> {
+            grab("categories-restart");
+            Label note = label(screen.root(), "Some changes need a restart");
+            check(note.getTop() >= categoryPanel().getBottom(), "the restart note is below the list");
+            for (int i = 0; i < 20; i++) HudTest.scroll(mc, -1d);
+        });
+        for (int i = 0; i < 3; i++) steps.add(() -> { });
+        steps.add(() -> {
+            grab("categories-bottom");
+            check(inView(8) && !inView(0), "the wheel reaches the last category");
+            check(near(panel().position(), 0f), "and does not move the rows");
+            HudTest.point(mc, entry(8).getLeft() + 20f, entry(8).getTop() + 10f);
+        });
+        steps.add(() -> HudTest.button(mc, true));
+        steps.add(() -> HudTest.button(mc, false));
+        steps.add(() -> { });
+        float[] before = new float[1];
+        steps.add(() -> {
+            check(sidebar().selected().get() == 8 && inView(8), "a click selects it, still in view");
+            before[0] = categoryPanel().position();
+            check(before[0] > 0f, "without going back to the top");
+            HudTest.point(mc, panel().getLeft() + 20f, panel().getTop() + 60f);
+        });
+        steps.add(() -> { for (int i = 0; i < 3; i++) HudTest.scroll(mc, -1d); });
+        for (int i = 0; i < 3; i++) steps.add(() -> { });
+        steps.add(() -> {
+            check(panel().position() > 10f, "the wheel over the rows moves them");
+            check(near(categoryPanel().position(), before[0]), "and not the categories");
+            HudTest.point(mc, 1f, 1f);
+            show(new MWScreen());
+        });
+        steps.add(() -> {
+            FirstFrames.start();
+            show(ConfigScreen.of(spec, null, null));
+        });
+        steps.add(() -> { });
+        steps.add(() -> {
+            List<String> changes = FirstFrames.stop();
+            changes.forEach(c -> LOG.info("OVERLAYTEST,flicker,{},{}", test, c));
+            check(changes.isEmpty(), "opens in place, without a jump");
+            check(sidebar().selected().get() == 8 && inView(8), "reopens with the last category in view");
+            grab("categories-reopened");
+            sidebar().selected().set(0);
+        });
+        steps.add(() -> { });
+        steps.add(() -> { });
+        steps.add(() -> {
+            check(inView(0) && !inView(8), "selecting from code brings it into view");
+            entry(0).requestFocus();
+        });
+        for (int i = 1; i < 9; i++) {
+            int next = i;
+            steps.add(() -> entry(next - 1).keyType('\0', UKeyboard.KEY_TAB));
+            steps.add(() -> { });
+            steps.add(() -> check(entry(next).isFocused() && inView(next), "Tab brings category " + next + " into view"));
+        }
+        // the bottom entry only half in view: it must not move away from the cursor between press and release
+        steps.add(() -> categoryPanel().scrollTo(10f));
+        for (int i = 0; i < 3; i++) steps.add(() -> { });
+        int[] cut = new int[1];
+        steps.add(() -> {
+            float bottom = categoryPanel().getBottom();
+            for (int i = 0; i < 9; i++) if (entry(i).getTop() < bottom - 2f && entry(i).getBottom() > bottom + 2f) cut[0] = i;
+            check(cut[0] > 0, "an entry cut by the edge");
+            HudTest.point(mc, entry(cut[0]).getLeft() + 20f, entry(cut[0]).getTop() + 1f);
+        });
+        steps.add(() -> HudTest.button(mc, true));
+        steps.add(() -> HudTest.button(mc, false));
+        steps.add(() -> { });
+        steps.add(() -> {
+            check(sidebar().selected().get() == cut[0], "a click selects an entry cut by the edge");
+            check(inView(cut[0]), "and brings it into view");
+            sidebar().selected().set(8);
+        });
+        steps.add(() -> { });
+        // the window changes size with the screen open
+        steps.add(() -> {
+            mc.options.guiScale().set(1);
+            mc.resizeGui();
+        });
+        for (int i = 0; i < 3; i++) steps.add(() -> { });
+        steps.add(() -> {
+            grab("categories-large");
+            for (int i = 0; i < 9; i++) check(inView(i), "category " + i + " in view when all fit");
+            check(near(entry(0).getTop(), categoryPanel().getTop()), "back at the top");
+            check(near(entry(0).getWidth(), 150f), "full width without a scrollbar");
+            mc.options.guiScale().set(3);
+            mc.resizeGui();
+        });
+        for (int i = 0; i < 3; i++) steps.add(() -> { });
+        steps.add(() -> {
+            check(inView(8), "the selected one stays in view in a smaller window");
+            LiveTests.useStandardScreen(mc);
+            show(ConfigScreen.of(categories(7), null, null));
+        });
+        steps.add(() -> { });
+        steps.add(() -> {
+            grab("categories-seven");
+            check(inView(0) && inView(6) && near(entry(0).getWidth(), 150f), "7 fit with GUI scale 2, without a scrollbar");
+            check(near(entry(0).getTop() - find(screen.root(), SearchBar.class).getTop(), 28f), "at the same place as always");
+        });
+    }
+
+    private static void noCategories() {
+        steps.add(() -> {
+            test = "no categories";
+            LOG.info("OVERLAYTEST,running,{}", test);
+            show(ConfigScreen.of(categories(0), null, null));
+        });
+        steps.add(() -> { });
+        steps.add(() -> find(screen.root(), SearchBar.class).value().set("text"));
+        steps.add(() -> { });
+        steps.add(() -> show(new MWScreen()));
+    }
+
+    private static dev.mwtty.mwui.config.ConfigSpec categories(int count) {
+        var spec = dev.mwtty.mwui.config.ConfigSpec.create("many");
+        for (int n = 1; n <= count; n++) {
+            String name = "Category " + n;
+            spec.category(name, c -> { for (int i = 0; i < 12; i++) c.toggle(c.id() + i, true); });
+        }
+        return spec;
+    }
+
+    private static MWComponent entry(int i) { return (MWComponent) sidebar().getChildren().get(i); }
+
+    private static boolean inView(int i) {
+        var column = categoryPanel();
+        return entry(i).getTop() >= column.getTop() - 0.5f && entry(i).getBottom() <= column.getBottom() + 0.5f;
+    }
+
+    private static UIComponent card() { return find(screen.root(), dev.mwtty.mwui.component.layout.Panel.class); }
+
+    /** The scroll area around the categories, or null. */
+    private static dev.mwtty.mwui.component.layout.ScrollPanel categoryPanel() {
+        UIComponent c = sidebar();
+        while (c != screen.root() && !(c instanceof dev.mwtty.mwui.component.layout.ScrollPanel)) c = c.getParent();
+        return c instanceof dev.mwtty.mwui.component.layout.ScrollPanel p ? p : null;
+    }
+
+    private static Label label(UIComponent c, String text) {
+        if (c instanceof Label l && l.getText().equals(text)) return l;
+        for (UIComponent child : c.getChildren()) {
+            Label found = label(child, text);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     /** Controls on a line of their own do not reach Reset, and only the track of a slider moves it. */
@@ -711,7 +885,17 @@ final class OverlayTest {
     private static boolean near(float a, float b) { return Math.abs(a - b) < 0.5f; }
 
     private static dev.mwtty.mwui.component.layout.ScrollPanel panel() {
-        return find(screen.root(), dev.mwtty.mwui.component.layout.ScrollPanel.class);
+        return rowsPanel(screen.root());
+    }
+
+    /** The first scroll area that is not the one of the categories. */
+    private static dev.mwtty.mwui.component.layout.ScrollPanel rowsPanel(UIComponent c) {
+        if (c instanceof dev.mwtty.mwui.component.layout.ScrollPanel p && find(p, dev.mwtty.mwui.component.layout.Sidebar.class) == null) return p;
+        for (UIComponent child : c.getChildren()) {
+            var found = rowsPanel(child);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     private static dev.mwtty.mwui.component.layout.Sidebar sidebar() {
