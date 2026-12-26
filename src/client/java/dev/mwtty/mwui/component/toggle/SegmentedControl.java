@@ -82,6 +82,7 @@ public class SegmentedControl<T> extends RoundedBox {
             this.item = item;
             setFocusable(true);
             radiusToken(Tokens.RADIUS_SM);
+            hollowBorder(true); // the fill is see-through
             label = new Label(text).color(t -> selected() ? t.get(Tokens.ON_PRIMARY)
                 : isHovering() ? t.get(Tokens.TEXT) : t.get(Tokens.TEXT_MUTED));
             label.getConstraints().setX(new CenterConstraint());

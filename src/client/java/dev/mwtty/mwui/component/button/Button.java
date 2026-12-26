@@ -41,7 +41,7 @@ public class Button extends RoundedBox {
     public Button(String text) { this(text, Variant.PRIMARY); }
 
     public Button(String text, Variant variant) {
-        this.variant = variant;
+        variant(variant);
         setFocusable(true);
         label = new Label(text).display().color(this::textColor);
         label.getConstraints().setX(new CenterConstraint());
@@ -54,7 +54,11 @@ public class Button extends RoundedBox {
 
     public Button onClick(Runnable action) { this.onClick = action; return this; }
 
-    public Button variant(Variant variant) { this.variant = variant; return this; }
+    public Button variant(Variant variant) {
+        this.variant = variant;
+        hollowBorder(ghostLike()); // the fill is see-through
+        return this;
+    }
 
     public Button size(Size size) { this.size = size; return this; }
 

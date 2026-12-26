@@ -33,6 +33,7 @@ public class RoundedBox extends MWComponent {
     private java.util.function.Function<Theme, Color> fillFn;
     private java.util.function.Function<Theme, Color> borderFn;
 
+    private boolean hollowBorder;
     private float themeRadius;
     private float themeBorderWidth = Float.NaN;
     private float appliedRadius = Float.NaN;
@@ -66,6 +67,16 @@ public class RoundedBox extends MWComponent {
     public RoundedBox fill(java.util.function.Function<Theme, Color> fn) { this.fillFn = fn; return this; }
 
     public RoundedBox border(java.util.function.Function<Theme, Color> fn) { this.borderFn = fn; return this; }
+
+    /**
+     * Draws the border only around the fill instead of as a box behind it. For boxes with a see-through fill, where
+     * the border colour (such as the focus one) would otherwise cover the whole box.
+     */
+    public RoundedBox hollowBorder(boolean hollow) {
+        this.hollowBorder = hollow;
+        appliedBorderWidth = Float.NaN; // apply it in the next frame
+        return this;
+    }
 
     /** Soft drop shadow made of a few translucent layers behind the box. */
     public RoundedBox shadow(boolean enabled) {
@@ -129,6 +140,7 @@ public class RoundedBox extends MWComponent {
         appliedBorderWidth = bw;
 
         border.setRadius(r);
+        border.setOutline(hollowBorder ? bw : Float.NaN);
         fill.setRadius(Math.max(0f, r - bw));
         fill.getConstraints().setX(new PixelConstraint(bw));
         fill.getConstraints().setY(new PixelConstraint(bw));

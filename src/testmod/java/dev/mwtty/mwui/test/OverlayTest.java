@@ -376,6 +376,74 @@ final class OverlayTest {
         rememberedParts();
         manyCategories();
         noCategories();
+        focusOutlines();
+    }
+
+    /** The focus is a line around controls with a see-through fill: it must not paint what is inside. */
+    private static void focusOutlines() {
+        var list = new dev.mwtty.mwui.component.layout.Sidebar(List.of("Selected", "Focused", "Other"), 0);
+        list.getConstraints().setWidth(new PixelConstraint(120f));
+        var segments = new dev.mwtty.mwui.component.toggle.SegmentedControl<>(List.of("One", "Two", "Three"), "One");
+        var ghost = new dev.mwtty.mwui.component.button.Button("Ghost", dev.mwtty.mwui.component.button.Button.Variant.GHOST);
+        var outline = new dev.mwtty.mwui.component.button.Button("Outline", dev.mwtty.mwui.component.button.Button.Variant.OUTLINE);
+        steps.add(() -> {
+            test = "focus outlines";
+            LOG.info("OVERLAYTEST,running,{}", test);
+            showColumn();
+            var plain = new gg.essential.elementa.components.UIBlock(Color.BLACK); // the panorama behind moves
+            plain.getConstraints().setWidth(new gg.essential.elementa.constraints.RelativeConstraint(1f));
+            plain.getConstraints().setHeight(new gg.essential.elementa.constraints.RelativeConstraint(1f));
+            screen.root().insertChildAt(plain, 0);
+            column.add(list, segments, ghost, outline);
+            HudTest.point(Minecraft.getInstance(), 1f, 1f);
+        });
+        steps.add(() -> { });
+        focusOutline("selected category", () -> (MWComponent) list.getChildren().get(0));
+        focusOutline("category", () -> (MWComponent) list.getChildren().get(1));
+        focusOutline("segment", () -> focusables(segments).get(1));
+        focusOutline("ghost button", () -> ghost);
+        focusOutline("outline button", () -> outline);
+    }
+
+    private static void focusOutline(String name, java.util.function.Supplier<MWComponent> target) {
+        int[] before = new int[2], after = new int[2];
+        steps.add(() -> pixels(target.get(), before));
+        steps.add(() -> target.get().requestFocus());
+        steps.add(() -> { });
+        steps.add(() -> {
+            grab("focus-" + name);
+            pixels(target.get(), after);
+        });
+        steps.add(() -> { });
+        steps.add(() -> {
+            LOG.info("OVERLAYTEST,focus,{},inside {} -> {},edge {} -> {}", name, Integer.toHexString(before[0]),
+                Integer.toHexString(after[0]), Integer.toHexString(before[1]), Integer.toHexString(after[1]));
+            check(before[0] != 0 && before[0] == after[0], "the focus does not paint the inside of the " + name);
+            check(before[1] != after[1], "the focus shows around the " + name);
+        });
+    }
+
+    /** Colour of a pixel inside of {@code c}, away from its text, and of one on its top edge. Known a moment later. */
+    private static void pixels(UIComponent c, int[] out) {
+        Minecraft mc = Minecraft.getInstance();
+        double scale = mc.getWindow().getGuiScale();
+        int x = (int) ((c.getLeft() + c.getRight()) / 2f * scale);
+        int inside = (int) ((c.getTop() + 2.5f) * scale), edge = (int) ((c.getTop() + 0.5f) * scale);
+        net.minecraft.client.Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> {
+            try (image) {
+                out[0] = image.getPixel(x, inside);
+                out[1] = image.getPixel(x, edge);
+            }
+        });
+    }
+
+    private static List<MWComponent> focusables(UIComponent c) {
+        List<MWComponent> out = new ArrayList<>();
+        for (UIComponent child : c.getChildren()) {
+            if (child instanceof MWComponent m && m.isFocusable()) out.add(m);
+            out.addAll(focusables(child));
+        }
+        return out;
     }
 
     /** More categories than fit: the list scrolls inside of the card, and the selected or focused one is in view. */

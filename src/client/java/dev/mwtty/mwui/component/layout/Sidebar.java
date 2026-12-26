@@ -51,6 +51,7 @@ public class Sidebar extends Stack {
             this.index = index;
             setFocusable(true);
             radiusToken(Tokens.RADIUS_SM);
+            hollowBorder(true); // the fill is see-through
             getConstraints().setWidth(new RelativeConstraint(1f));
             getConstraints().setHeight(new PixelConstraint(22f));
             label = new Label(title).color(t -> isOn() ? t.get(Tokens.TEXT) : isHovering() ? t.get(Tokens.TEXT) : t.get(Tokens.TEXT_MUTED));
