@@ -75,8 +75,8 @@ MWUI is published on [JitPack](https://jitpack.io/#MattyHD0/mwui-fabric), which 
 
 | Minecraft | Dependency |
 |---|---|
-| 26.3 | `com.github.MattyHD0.mwui-fabric:mwui:1.1.0` |
-| 26.2 | `com.github.MattyHD0.mwui-fabric:mwui-mc26.2:1.1.0` |
+| 26.3 | `com.github.MattyHD0.mwui-fabric:mwui:1.1.1` |
+| 26.2 | `com.github.MattyHD0.mwui-fabric:mwui-mc26.2:1.1.1` |
 
 The examples below are for 26.3. A mod for 26.2 uses the other artifact and these versions: Fabric API `0.161.2+26.2`, `universalcraft-26.2-fabric:555` and Mod Menu `20.0.5`.
 
@@ -107,8 +107,8 @@ dependencies {
     implementation "net.fabricmc:fabric-language-kotlin:1.14.4+kotlin.2.5.0"
 
     // MWUI, packaged inside your jar (jar-in-jar)
-    implementation "com.github.MattyHD0.mwui-fabric:mwui:1.1.0"
-    include "com.github.MattyHD0.mwui-fabric:mwui:1.1.0"
+    implementation "com.github.MattyHD0.mwui-fabric:mwui:1.1.1"
+    include "com.github.MattyHD0.mwui-fabric:mwui:1.1.1"
 
     // Needed to compile against the components. They already travel inside MWUI's jar,
     // so compileOnly is enough (do not include them again).
@@ -154,7 +154,7 @@ Loom, the plugin that builds Fabric mods, only exists for Gradle, so **a Fabric 
     <dependency>
         <groupId>com.github.MattyHD0.mwui-fabric</groupId>
         <artifactId>mwui</artifactId>
-        <version>1.1.0</version>
+        <version>1.1.1</version>
     </dependency>
 
     <!-- To compile against the components (they extend Elementa's UIComponent) -->
