@@ -435,6 +435,22 @@ categories.selected().onChange(i -> showPage(i));
 new Divider();                                                // separator line
 ```
 
+### Remembering how a screen was left
+
+A `ViewState` that outlives the screen makes it open as the player left it. Each component has its own key:
+
+```java
+static final ViewState STATE = new ViewState();     // dev.mwtty.mwui.state
+
+advanced.remember(STATE, "advanced");               // Collapsible: open or closed
+tabs.remember(STATE, "tabs");                       // Tabs: the selected one (call it after addTab)
+categories.remember(STATE, "category");             // Sidebar
+list.remember(STATE, "scroll");                     // ScrollPanel
+STATE.track("search", searchBar.value());           // any Observable of a boolean, integer, float or string
+```
+
+It lasts until the game closes. To keep it on disk, save `STATE.toJson()` and give it back to `STATE.load(json)` before building the screen, or use `SPEC.viewState()` with `SPEC.rememberState(true)`, which is saved with the [configuration](#automatic-screen-and-mod-menu).
+
 Rules that avoid layout problems:
 
 - A child with a relative width (`RelativeConstraint`) **inside a parent whose width depends on its children** (`ChildBased…`) causes a `StackOverflowError`, and the game closes with "ElementaRenderer has already been closed". The original error is in `run/logs/latest.log`, not in the crash report. Use fixed widths inside horizontal rows.
@@ -818,6 +834,17 @@ It includes a category sidebar ([screenshot](#generated-settings-screen)), searc
 - **Done** and **Esc** save and close; if an option is left with an invalid value, it goes back to its last valid value before saving.
 - **Discard** restores the values the screen was opened with and keeps the screen open.
 - In narrow windows or at high GUI scales, the control moves below the text and the category column narrows.
+
+It can open as it was left. The settings are independent and off by default:
+
+```java
+SPEC.rememberCategory(true)  // opens on the category it was closed on
+    .rememberScroll(true)    // each category keeps its scroll position
+    .rememberState(true);    // the search, and the Collapsible and Tabs inside your custom controls
+SPEC.rememberAll(true);      // or the three of them
+```
+
+All of it is saved in the JSON file, under `"screen"`, so it survives a restart: call these methods before the first save. If you pass no `ConfigManager`, it lasts until the game closes.
 
 **Mod Menu** integration (optional; that class is only loaded if Mod Menu is installed):
 

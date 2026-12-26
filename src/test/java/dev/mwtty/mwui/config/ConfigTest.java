@@ -158,6 +158,73 @@ class ConfigTest {
         assertTrue(Files.exists(dir.resolve("t.json.bad")));
     }
 
+    private static ConfigSpec twoCategories() {
+        return ConfigSpec.create("t").category("One", c -> c.toggle("a", true)).category("Two", c -> c.toggle("b", true));
+    }
+
+    @Test
+    void remembersCategoryAndScrollSeparately(@TempDir Path dir) {
+        for (boolean category : new boolean[] {false, true}) {
+            for (boolean scroll : new boolean[] {false, true}) {
+                Path f = dir.resolve(category + "-" + scroll + ".json");
+                ConfigSpec spec = twoCategories().rememberCategory(category).rememberScroll(scroll);
+                spec.lastCategory("two");
+                spec.scrollPositions().put("two", 42.5f);
+                new ConfigManager(spec, f).save();
+
+                ConfigSpec loaded = twoCategories();
+                new ConfigManager(loaded, f).load();
+                assertEquals(category ? "two" : null, loaded.lastCategory());
+                assertEquals(scroll ? java.util.Map.of("two", 42.5f) : java.util.Map.of(), loaded.scrollPositions());
+            }
+        }
+    }
+
+    @Test
+    void remembersViewState(@TempDir Path dir) {
+        for (boolean on : new boolean[] {false, true}) {
+            Path f = dir.resolve(on + ".json");
+            ConfigSpec spec = twoCategories().rememberState(on);
+            var open = dev.mwtty.mwui.state.Observable.of(false);
+            var tab = dev.mwtty.mwui.state.Observable.of(0);
+            var text = dev.mwtty.mwui.state.Observable.of("");
+            assertFalse(spec.viewState().track("open", open));
+            spec.viewState().track("tab", tab);
+            spec.viewState().track("text", text);
+            open.set(true);
+            tab.set(2);
+            text.set("fov");
+            new ConfigManager(spec, f).save();
+
+            ConfigSpec loaded = twoCategories();
+            new ConfigManager(loaded, f).load();
+            var open2 = dev.mwtty.mwui.state.Observable.of(false);
+            var tab2 = dev.mwtty.mwui.state.Observable.of(0);
+            var text2 = dev.mwtty.mwui.state.Observable.of("");
+            assertEquals(on, loaded.viewState().track("open", open2));
+            loaded.viewState().track("tab", tab2);
+            loaded.viewState().track("text", text2);
+            assertEquals(on, open2.get());
+            assertEquals(on ? 2 : 0, tab2.get());
+            assertEquals(on ? "fov" : "", text2.get());
+            // a key that now holds another type starts from its default
+            var other = dev.mwtty.mwui.state.Observable.of(7);
+            assertFalse(loaded.viewState().track("text", other));
+            assertEquals(7, other.get());
+        }
+    }
+
+    @Test
+    void badScreenStateIsIgnored(@TempDir Path dir) throws Exception {
+        Path f = dir.resolve("t.json");
+        Files.writeString(f, "{\"version\":1,\"screen\":{\"category\":[],\"scroll\":{\"one\":\"x\",\"gone\":5}},\"options\":{\"one\":{\"a\":false}}}");
+        ConfigSpec spec = twoCategories();
+        new ConfigManager(spec, f).load();
+        assertNull(spec.lastCategory());
+        assertTrue(spec.scrollPositions().isEmpty());
+        assertEquals(false, spec.get("a").get());
+    }
+
     @Test
     void migrationsRunInOrder(@TempDir Path dir) throws Exception {
         Path f = dir.resolve("t.json");

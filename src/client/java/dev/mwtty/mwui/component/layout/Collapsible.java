@@ -6,6 +6,7 @@ import dev.mwtty.mwui.core.Deferred;
 import dev.mwtty.mwui.core.MWComponent;
 import dev.mwtty.mwui.core.Sizes;
 import dev.mwtty.mwui.state.Observable;
+import dev.mwtty.mwui.state.ViewState;
 import dev.mwtty.mwui.theme.Theme;
 import dev.mwtty.mwui.theme.Tokens;
 import gg.essential.elementa.UIComponent;
@@ -47,6 +48,15 @@ public class Collapsible extends Stack {
     }
 
     public Observable<Boolean> open() { return open; }
+
+    /** What the section shows when it is open. */
+    public Stack body() { return body; }
+
+    /** Opens as it was left the last time, and keeps {@code state} up to date. Call it while building the screen. */
+    public Collapsible remember(ViewState state, String key) {
+        if (state.track(key, open)) sync(); // now, so that it is not drawn closed first
+        return this;
+    }
 
     private void sync() {
         boolean want = open.get();

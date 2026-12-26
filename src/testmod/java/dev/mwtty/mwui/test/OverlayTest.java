@@ -352,6 +352,169 @@ final class OverlayTest {
         steps.add(() -> check(overlays() == 0, "popover detached"));
 
         configScreens();
+        rememberedView(false, false);
+        rememberedView(true, false);
+        rememberedView(false, true);
+        rememberedView(true, true);
+        rememberedState(false);
+        rememberedState(true);
+        rememberedParts();
+    }
+
+    private record Nested(String value) { }
+
+    /** A config screen with a custom control that has sections and tabs inside one another. */
+    private static void rememberedState(boolean on) {
+        dev.mwtty.mwui.config.ControlRegistry.register(new dev.mwtty.mwui.config.ControlRegistry.Factory() {
+            @Override public boolean supports(Option<?> o) { return o.type() == Nested.class; }
+            @Override public MWComponent create(Option<?> o) {
+                Collapsible inner = new Collapsible("Inner", false).content(new Label("Deep"));
+                var tabs = new dev.mwtty.mwui.component.layout.Tabs().addTab("A", new Label("Page A")).addTab("B", inner);
+                inner.getConstraints().setWidth(new PixelConstraint(120f));
+                tabs.getConstraints().setWidth(new PixelConstraint(160f));
+                Collapsible outer = new Collapsible("Outer", false).content(tabs);
+                outer.getConstraints().setWidth(new PixelConstraint(200f));
+                return outer;
+            }
+        });
+        var spec = dev.mwtty.mwui.config.ConfigSpec.create("state").rememberState(on);
+        spec.category("Only", c -> {
+            c.add(new Option<>("nested", Nested.class, new Nested("")));
+            c.toggle("other", true);
+        });
+        steps.add(() -> {
+            test = "remember state " + on;
+            LOG.info("OVERLAYTEST,running,{}", test);
+            show(ConfigScreen.of(spec, null, null));
+        });
+        steps.add(() -> find(screen.root(), Collapsible.class).open().set(true));
+        steps.add(() -> find(screen.root(), dev.mwtty.mwui.component.layout.Tabs.class).selected().set(1));
+        steps.add(() -> find(find(screen.root(), dev.mwtty.mwui.component.layout.Tabs.class), Collapsible.class).open().set(true));
+        steps.add(() -> {
+            check(shows("Deep"), "everything open");
+            show(new MWScreen());
+        });
+        steps.add(() -> {
+            FirstFrames.start();
+            show(ConfigScreen.of(spec, null, null));
+        });
+        steps.add(() -> { });
+        steps.add(() -> {
+            List<String> changes = FirstFrames.stop();
+            changes.forEach(c -> LOG.info("OVERLAYTEST,flicker,{},{}", test, c));
+            check(changes.isEmpty(), "opens as it was left from the first frame");
+            check(shows("Deep") == on && !shows("Page A"), "sections and tabs as they were left");
+            grab("state-" + on);
+            find(screen.root(), SearchBar.class).value().set("oth");
+        });
+        steps.add(() -> { });
+        steps.add(() -> show(new MWScreen()));
+        steps.add(() -> show(ConfigScreen.of(spec, null, null)));
+        steps.add(() -> { });
+        steps.add(() -> {
+            check(find(screen.root(), SearchBar.class).getText().equals(on ? "oth" : ""), "search as it was left");
+            check(shows("Outer") != on, "and its results");
+        });
+    }
+
+    /** Components of a screen of the mod's own, connected one by one. */
+    private static void rememberedParts() {
+        var state = new dev.mwtty.mwui.state.ViewState();
+        Runnable open = () -> {
+            MWScreen s = new MWScreen();
+            Stack rows = Stack.vertical();
+            for (int i = 0; i < 40; i++) rows.add(new Label("Row " + i));
+            var panel = new dev.mwtty.mwui.component.layout.ScrollPanel().add(rows).remember(state, "scroll");
+            panel.getConstraints().setWidth(new PixelConstraint(150f));
+            panel.getConstraints().setHeight(new PixelConstraint(100f));
+            s.root().addChild(panel);
+            var side = new dev.mwtty.mwui.component.layout.Sidebar(List.of("One", "Two"), 0).remember(state, "side");
+            side.getConstraints().setX(new PixelConstraint(200f));
+            side.getConstraints().setWidth(new PixelConstraint(100f));
+            s.root().addChild(side);
+            show(s);
+        };
+        steps.add(() -> {
+            test = "remember parts";
+            LOG.info("OVERLAYTEST,running,{}", test);
+            open.run();
+        });
+        steps.add(() -> {
+            sidebar().selected().set(1);
+            panel().scrollTo(60f);
+        });
+        steps.add(() -> { });
+        steps.add(() -> show(new MWScreen()));
+        steps.add(open);
+        steps.add(() -> { });
+        steps.add(() -> {
+            check(sidebar().selected().get() == 1, "sidebar entry");
+            check(near(panel().position(), 60f), "scroll at 60, not " + panel().position());
+        });
+    }
+
+    /** What a config screen opens on after being closed on its second category, scrolled down. */
+    private static void rememberedView(boolean category, boolean scroll) {
+        var spec = dev.mwtty.mwui.config.ConfigSpec.create("remember").rememberCategory(category).rememberScroll(scroll);
+        for (String name : List.of("First", "Second")) {
+            spec.category(name, c -> { for (int i = 0; i < 30; i++) c.toggle(name + i, true).description("Option " + i + " of " + name); });
+        }
+        steps.add(() -> {
+            test = "remember category " + category + ", scroll " + scroll;
+            LOG.info("OVERLAYTEST,running,{}", test);
+            show(ConfigScreen.of(spec, null, null));
+        });
+        steps.add(() -> panel().scrollTo(100f));
+        steps.add(() -> { });
+        steps.add(() -> {
+            check(near(panel().position(), 100f), "scrolled the first category");
+            sidebar().selected().set(1);
+        });
+        steps.add(() -> { });
+        steps.add(() -> {
+            if (scroll) check(near(panel().position(), 0f), "a category not seen yet starts at the top");
+            panel().scrollTo(300f);
+        });
+        steps.add(() -> { });
+        steps.add(() -> show(new MWScreen()));
+        steps.add(() -> {
+            FirstFrames.start();
+            show(ConfigScreen.of(spec, null, null));
+        });
+        steps.add(() -> { });
+        steps.add(() -> {
+            List<String> changes = FirstFrames.stop();
+            changes.forEach(c -> LOG.info("OVERLAYTEST,flicker,{},{}", test, c));
+            check(changes.isEmpty(), "opens in place, without a jump");
+            check(sidebar().selected().get() == (category ? 1 : 0), "opens on the right category");
+            float expected = !scroll ? 0f : category ? 300f : 100f;
+            check(near(panel().position(), expected), "opens at " + expected + ", not " + panel().position());
+            if (scroll) sidebar().selected().set(category ? 0 : 1);
+        });
+        steps.add(() -> { });
+        steps.add(() -> {
+            if (scroll) check(near(panel().position(), category ? 100f : 300f), "the other category keeps its own position");
+            find(screen.root(), SearchBar.class).value().set("Option 2");
+        });
+        steps.add(() -> { });
+        steps.add(() -> {
+            if (scroll) check(near(panel().position(), 0f), "search results start at the top");
+            find(screen.root(), SearchBar.class).value().set("");
+        });
+        steps.add(() -> { });
+        steps.add(() -> {
+            if (scroll) check(near(panel().position(), category ? 100f : 300f), "clearing the search goes back");
+        });
+    }
+
+    private static boolean near(float a, float b) { return Math.abs(a - b) < 0.5f; }
+
+    private static dev.mwtty.mwui.component.layout.ScrollPanel panel() {
+        return find(screen.root(), dev.mwtty.mwui.component.layout.ScrollPanel.class);
+    }
+
+    private static dev.mwtty.mwui.component.layout.Sidebar sidebar() {
+        return find(screen.root(), dev.mwtty.mwui.component.layout.Sidebar.class);
     }
 
     /** Closed config screens are freed although their options live on, and one that is shown again still follows them. */

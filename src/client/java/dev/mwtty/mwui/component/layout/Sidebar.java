@@ -3,6 +3,7 @@ package dev.mwtty.mwui.component.layout;
 import dev.mwtty.mwui.component.display.Label;
 import dev.mwtty.mwui.core.RoundedBox;
 import dev.mwtty.mwui.state.Observable;
+import dev.mwtty.mwui.state.ViewState;
 import dev.mwtty.mwui.theme.Colors;
 import dev.mwtty.mwui.theme.Theme;
 import dev.mwtty.mwui.theme.Tokens;
@@ -31,6 +32,16 @@ public class Sidebar extends Stack {
     }
 
     public Observable<Integer> selected() { return selected; }
+
+    /**
+     * Starts on the entry that was selected the last time, and keeps {@code state} up to date. Call it while building
+     * the screen, before reading {@link #selected()}.
+     */
+    public Sidebar remember(ViewState state, String key) {
+        int initial = selected.get();
+        if (state.track(key, selected) && (selected.get() < 0 || selected.get() >= entries.size())) selected.set(initial);
+        return this;
+    }
 
     private final class Entry extends RoundedBox {
         private final int index;

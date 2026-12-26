@@ -4,10 +4,12 @@ import dev.mwtty.mwui.component.button.Button;
 import dev.mwtty.mwui.component.display.Label;
 import dev.mwtty.mwui.component.feedback.Dialog;
 import dev.mwtty.mwui.component.input.SearchBar;
+import dev.mwtty.mwui.component.layout.Collapsible;
 import dev.mwtty.mwui.component.layout.Panel;
 import dev.mwtty.mwui.component.layout.ScrollPanel;
 import dev.mwtty.mwui.component.layout.Sidebar;
 import dev.mwtty.mwui.component.layout.Stack;
+import dev.mwtty.mwui.component.layout.Tabs;
 import dev.mwtty.mwui.config.ConfigCategory;
 import dev.mwtty.mwui.config.ConfigManager;
 import dev.mwtty.mwui.config.ConfigSpec;
@@ -35,7 +37,8 @@ import java.util.Map;
 /**
  * Settings screen generated from a {@link ConfigSpec}: category sidebar, search, one {@link SettingRow} per
  * option, and Reset all / Discard / Done. Changes apply live; Done (or Esc) saves and closes, Discard puts back
- * the values the screen was opened with and stays open.
+ * the values the screen was opened with and stays open. {@link ConfigSpec#rememberCategory},
+ * {@link ConfigSpec#rememberScroll} and {@link ConfigSpec#rememberState} make it open where it was left.
  */
 public class ConfigScreen extends MWScreen {
     private final ConfigSpec spec;
@@ -49,6 +52,8 @@ public class ConfigScreen extends MWScreen {
     private final Stack list = Stack.vertical().gap(8f);
     private final ScrollPanel scrollPanel = new ScrollPanel();
     private final Panel card = new Panel();
+    /** Category whose rows are in the list; null while it shows search results. */
+    private ConfigCategory shown;
     private final Label restartNote = new Label("")
         .color(t -> Colors.readable(t.get(Tokens.WARNING), t.get(Tokens.BACKGROUND), t.get(Tokens.TEXT)));
 
@@ -86,7 +91,7 @@ public class ConfigScreen extends MWScreen {
         card.add(search);
 
         List<String> names = spec.categories().stream().map(ConfigCategory::name).toList();
-        sidebar = new Sidebar(names, 0);
+        sidebar = new Sidebar(names, initialCategory());
         sidebar.getConstraints().setX(new PixelConstraint(0f));
         sidebar.getConstraints().setY(new PixelConstraint(58f));
         card.add(sidebar);
@@ -119,6 +124,7 @@ public class ConfigScreen extends MWScreen {
         scrollPanel.getConstraints().setWidth(Sizes.relativeMinus(164f));
         root().addChild(new ColumnLayout(card));
 
+        if (spec.remembersState()) spec.viewState().track("search", search.value());
         sidebar.selected().onChange(i -> rebuild());
         search.value().onChange(s -> rebuild());
         for (Option<?> o : spec.options()) {
@@ -127,7 +133,7 @@ public class ConfigScreen extends MWScreen {
         }
         // Filled right now, not at the end of the tick: the scroll area divides by its content height, so an
         // empty list on the first frame gives NaN bounds and Elementa aborts the draw (crashing the game).
-        apply(build());
+        apply(build(), current());
     }
 
     /** Adds a button that opens the editor of the mod's HUD and comes back here afterwards. */
@@ -178,6 +184,8 @@ public class ConfigScreen extends MWScreen {
     @Override
     public void onScreenClose() {
         revertInvalid();
+        if (!spec.categories().isEmpty()) spec.lastCategory(selectedCategory().id());
+        storeScroll();
         if (manager != null) manager.save();
         super.onScreenClose();
     }
@@ -203,26 +211,72 @@ public class ConfigScreen extends MWScreen {
         restartNote.setText(pending ? "Some changes need a restart" : "");
     }
 
-    private SettingRow row(Option<?> o) { return rows.computeIfAbsent(o, SettingRow::new); }
+    private SettingRow row(Option<?> o) {
+        return rows.computeIfAbsent(o, option -> {
+            SettingRow row = new SettingRow(option);
+            if (spec.remembersState()) rememberInside(row, "option/" + option.id());
+            return row;
+        });
+    }
+
+    /** Connects the sections and tabs under {@code c}, also the ones inside a closed section or another tab. */
+    private void rememberInside(UIComponent c, String key) {
+        List<? extends UIComponent> children = c.getChildren();
+        if (c instanceof Collapsible section) {
+            section.remember(spec.viewState(), key);
+            children = List.of(section.body());
+        } else if (c instanceof Tabs tabs) {
+            tabs.remember(spec.viewState(), key);
+            children = tabs.pages();
+        }
+        int i = 0;
+        for (UIComponent child : new ArrayList<>(children)) rememberInside(child, key + "/" + i++);
+    }
 
     private static boolean visible(Option<?> o) { return !(o.hidesWhenDisabled() && !o.isEnabled()); }
 
     /** Rows are swapped at the end of the tick: this runs from clicks and typing, mid-event. */
     private void rebuild() {
         List<UIComponent> items = build();
-        Deferred.later(() -> apply(items));
+        ConfigCategory category = current();
+        Deferred.later(() -> apply(items, category));
     }
 
-    private void apply(List<UIComponent> items) {
+    private int initialCategory() {
+        if (!spec.remembersCategory()) return 0;
+        List<String> ids = spec.categories().stream().map(ConfigCategory::id).toList();
+        return Math.max(0, ids.indexOf(spec.lastCategory()));
+    }
+
+    private ConfigCategory selectedCategory() {
+        return spec.categories().get(Math.max(0, Math.min(sidebar.selected().get(), spec.categories().size() - 1)));
+    }
+
+    /** The category to show, or null for search results. */
+    private ConfigCategory current() { return query().isEmpty() ? selectedCategory() : null; }
+
+    private String query() { return search.getText().trim().toLowerCase(Locale.ROOT); }
+
+    private void storeScroll() {
+        if (shown != null) spec.scrollPositions().put(shown.id(), scrollPanel.position());
+    }
+
+    private void apply(List<UIComponent> items, ConfigCategory category) {
+        boolean moved = category != shown;
+        if (moved) storeScroll();
+        shown = category;
         for (UIComponent c : new ArrayList<>(list.getChildren())) list.removeChild(c);
         list.add(items.toArray(new UIComponent[0]));
+        if (moved && spec.remembersScroll()) {
+            scrollPanel.scrollTo(category == null ? 0f : spec.scrollPositions().getOrDefault(category.id(), 0f));
+        }
     }
 
     private List<UIComponent> build() {
-        String q = search.getText().trim().toLowerCase(Locale.ROOT);
+        String q = query();
         List<UIComponent> items = new ArrayList<>();
         if (q.isEmpty()) {
-            ConfigCategory cat = spec.categories().get(Math.max(0, Math.min(sidebar.selected().get(), spec.categories().size() - 1)));
+            ConfigCategory cat = selectedCategory();
             items.add(Label.heading(cat.name()));
             for (Option<?> o : cat.options()) if (visible(o)) items.add(row(o));
         } else {

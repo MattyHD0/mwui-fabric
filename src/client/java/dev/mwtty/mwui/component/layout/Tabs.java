@@ -5,6 +5,7 @@ import dev.mwtty.mwui.core.Animator;
 import dev.mwtty.mwui.core.Deferred;
 import dev.mwtty.mwui.core.MWComponent;
 import dev.mwtty.mwui.state.Observable;
+import dev.mwtty.mwui.state.ViewState;
 import dev.mwtty.mwui.theme.Colors;
 import dev.mwtty.mwui.theme.Theme;
 import dev.mwtty.mwui.theme.Tokens;
@@ -56,19 +57,36 @@ public class Tabs extends Stack {
 
     public Observable<Integer> selected() { return selected; }
 
+    /** The content of every tab, including the ones that are not shown. */
+    public List<UIComponent> pages() { return List.copyOf(pages); }
+
+    /**
+     * Opens on the tab it was left on the last time, and keeps {@code state} up to date. Call it after adding the
+     * tabs, while building the screen.
+     */
+    public Tabs remember(ViewState state, String key) {
+        int initial = selected.get();
+        if (!state.track(key, selected)) return this;
+        if (selected.get() < 0 || selected.get() >= pages.size()) selected.set(initial); // that tab is gone
+        swap(pages.isEmpty() ? null : pages.get(selected.get())); // now, so that the other tab is not drawn first
+        return this;
+    }
+
     private void mount(int index) {
         UIComponent next = index >= 0 && index < pages.size() ? pages.get(index) : null;
         // Swapping children mid-event is unsafe in Elementa; do it at the end of the tick.
-        Deferred.later(() -> {
-            if (shown == next) return;
-            if (shown != null) holder.removeChild(shown);
-            shown = next;
-            if (next != null) holder.addChild(next);
-        });
+        Deferred.later(() -> swap(next));
         if (shown == null && next != null) { // first page: nothing is iterating yet
             shown = next;
             holder.addChild(next);
         }
+    }
+
+    private void swap(UIComponent next) {
+        if (shown == next) return;
+        if (shown != null) holder.removeChild(shown);
+        shown = next;
+        if (next != null) holder.addChild(next);
     }
 
     private final class Header extends MWComponent {

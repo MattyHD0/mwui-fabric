@@ -16,6 +16,7 @@ public final class DemoSettings {
         if (spec != null) return;
         values = new GalleryScreen.DemoConfig();
         spec = ConfigScanner.of("mwui-test", values);
+        spec.rememberAll(true);
         // fixed example of the other config features: descriptions, restart badge, hiding when disabled
         spec.<Boolean>get("fancy").description("Only available while Enabled is on").hideWhenDisabled(true);
         spec.<Boolean>get("enabled").description("Master switch for the demo");
