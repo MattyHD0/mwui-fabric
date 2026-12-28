@@ -17,12 +17,17 @@ final class GlyphAtlas {
 
     private record Key(FontFace face, int glyph, int shift) {}
 
+    /** Longer than a frame takes. */
+    private static final long RETIRED_NANOS = 2_000_000_000L;
+
     /** White with the coverage as alpha. */
     static final class Page {
         final int size;
         private final byte[] coverage;
         private int x = 1, y = 1, rowHeight;
         private ReleasedDynamicTexture texture;
+        /** The replaced ones, and when: see {@link #retire}. */
+        private final Map<ReleasedDynamicTexture, Long> retired = new HashMap<>();
 
         Page(int size) {
             this.size = size;
@@ -42,14 +47,23 @@ final class GlyphAtlas {
             Glyph g = new Glyph(this, x, y, b.width(), b.height(), b.left(), b.top());
             x += b.width() + 1;
             rowHeight = Math.max(rowHeight, b.height());
-            texture = null;
+            retire();
             return g;
         }
 
         /**
-         * A new texture after glyphs were added: text drawn earlier in the frame still uses the old one, which frees
-         * itself once nothing refers to it.
+         * Text drawn earlier in the frame still uses the texture, but holds only its view. A texture frees itself, and
+         * closes its view, once nothing refers to it, so it is kept until the frame has surely been drawn.
          */
+        private void retire() {
+            if (texture == null) return;
+            long now = System.nanoTime();
+            retired.values().removeIf(at -> now - at > RETIRED_NANOS);
+            retired.put(texture, now);
+            texture = null;
+        }
+
+        /** A new texture after glyphs were added. */
         ReleasedDynamicTexture texture() {
             if (texture != null) return texture;
             NativeImage img = new NativeImage(size, size, false);
