@@ -1,6 +1,5 @@
 package dev.mwtty.mwui.font;
 
-import gg.essential.elementa.font.DefaultFonts;
 import gg.essential.elementa.font.FontProvider;
 
 import java.util.List;
@@ -42,7 +41,7 @@ public record FontFamily(List<String> sources) {
     public FontProvider provider() {
         return PROVIDERS.computeIfAbsent(this, family -> {
             FontProvider font = family.sources.isEmpty() ? null : SmoothFont.load(family.sources);
-            return font != null ? font : DefaultFonts.getVANILLA_FONT_RENDERER();
+            return font != null ? font : MinecraftFont.INSTANCE;
         });
     }
 

@@ -6,7 +6,6 @@ import dev.mwtty.mwui.theme.Tokens;
 import gg.essential.elementa.UIComponent;
 import gg.essential.elementa.UIConstraints;
 import gg.essential.elementa.constraints.PixelConstraint;
-import gg.essential.elementa.font.DefaultFonts;
 import gg.essential.elementa.font.FontProvider;
 
 /** Gives an Elementa text component the font and the size of the theme. */
@@ -43,7 +42,7 @@ public final class TextStyle {
     private static void apply(UIConstraints constraints, FontProvider font, float size) {
         constraints.setFontProvider(font);
         // the font of Minecraft is made of pixels, which would be uneven at any other size
-        boolean pixels = font == DefaultFonts.getVANILLA_FONT_RENDERER();
+        boolean pixels = font == FontFamily.MINECRAFT.provider();
         constraints.setTextScale(pixels ? new PixelConstraint(size) : new ExactTextScale(size));
     }
 }
