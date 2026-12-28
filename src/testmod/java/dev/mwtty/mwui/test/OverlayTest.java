@@ -378,6 +378,18 @@ final class OverlayTest {
         });
         steps.add(() -> check(!tooltip.isOpen() && overlays() == 0, "tooltip closed with its owner"));
 
+        var keybind = new dev.mwtty.mwui.component.input.KeybindInput(dev.mwtty.mwui.state.Keybind.NONE);
+        start("keybind takes Tab", keybind);
+        steps.add(() -> press(keybind));
+        steps.add(() -> keybind.keyType('\0', UKeyboard.KEY_TAB));
+        steps.add(() -> {
+            var bound = keybind.value().get();
+            check(bound.kind() == dev.mwtty.mwui.state.Keybind.Kind.KEY && bound.code() == UKeyboard.KEY_TAB, "Tab is bound");
+            check(keybind.isFocused() && !keybind.isListening(), "and the focus stays");
+            LOG.info("OVERLAYTEST,keybind,{}", bound.displayName());
+            column.removeChild(group);
+        });
+
         MultiSelect<String> select = new MultiSelect<>(List.of(), List.of("Saved"));
         start("multi select filled while open", select);
         steps.add(() -> press(adder(select)));

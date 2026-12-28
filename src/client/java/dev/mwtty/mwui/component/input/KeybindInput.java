@@ -43,7 +43,6 @@ public class KeybindInput extends RoundedBox {
             if (ignoreNextKey) { ignoreNextKey = false; return; } // the Enter/Space that started listening
             if (keyCode == UKeyboard.KEY_ESCAPE) { bind(Keybind.NONE); return; } // Esc leaves the key unbound
             if (keyCode == UKeyboard.KEY_BACKSPACE || keyCode == UKeyboard.KEY_DELETE) { bind(Keybind.NONE); return; }
-            if (keyCode == UKeyboard.KEY_TAB) return; // Tab moves focus; focus loss ends the capture
             if (isModifier(keyCode)) return; // wait for the key that goes with it
             bind(Keybind.key(keyCode, UKeyboard.isCtrlKeyDown(), UKeyboard.isShiftKeyDown(), UKeyboard.isAltKeyDown()));
         });
@@ -82,7 +81,7 @@ public class KeybindInput extends RoundedBox {
     protected void onFrame() {
         super.onFrame();
         ignoreNextKey = false; // only ever meant for the key event of the Enter/Space that started the capture
-        if (listening && !isFocused()) stop(); // Tab or a click elsewhere moved focus away
+        if (listening && !isFocused()) stop(); // a click elsewhere moved focus away
     }
 
     private void start() {
@@ -110,6 +109,10 @@ public class KeybindInput extends RoundedBox {
         ignoreNextKey = true;
         start();
     }
+
+    /** While listening, Tab is a key to bind and must not move the focus. */
+    @Override
+    protected boolean tabWithin(boolean backwards) { return listening; }
 
     @Override
     protected boolean escape() { return listening; }
