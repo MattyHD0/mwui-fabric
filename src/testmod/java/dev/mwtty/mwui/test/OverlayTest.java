@@ -194,6 +194,11 @@ final class OverlayTest {
             check(missing.width("iiii") == vanilla.getStringWidth("iiii", 10f), "and its widths");
             check(second.provider() != vanilla, "the second font when the first is missing");
             check(gg.width("\u00a7cabc") == gg.width("abc"), "formatting codes have no width");
+
+            for (String text : new String[] {"[", "#", "###", "95%", "] ", "\u00a7lbold", ""}) {
+                float width = vanilla.getStringWidth(text, 10f), expected = Minecraft.getInstance().font.width(text);
+                check(width == expected, "the width of '" + text + "' in the font of Minecraft: " + width + " instead of " + expected);
+            }
         });
         var themes = new java.util.LinkedHashMap<String, dev.mwtty.mwui.theme.Theme>();
         themes.put("Dark", Themes.DARK);

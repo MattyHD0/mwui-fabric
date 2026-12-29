@@ -21,6 +21,8 @@ import java.awt.Color;
  */
 final class MinecraftFont implements FontProvider {
     static final MinecraftFont INSTANCE = new MinecraftFont();
+    /** Without the formatting of the text before it, which could make it wider. */
+    private static final String END = "\u00a7r.";
 
     private final FontProvider vanilla = DefaultFonts.getVANILLA_FONT_RENDERER();
 
@@ -28,9 +30,17 @@ final class MinecraftFont implements FontProvider {
 
     @Override
     public float getStringWidth(String string, float pointSize) {
+        float width = vanilla.getStringWidth(string, pointSize);
+        return string.isEmpty() ? width : Math.max(width, drawnRight(string + END) - drawnRight(END));
+    }
+
+    /**
+     * The bounds of a letter are those of its cell, wider than what it takes up: {@code [} takes 4 pixels of a cell of 8.
+     * With the same letter after the text, what both have beyond that cancels out and what is left is what the text takes.
+     */
+    private static float drawnRight(String string) {
         ScreenRectangle drawn = Minecraft.getInstance().font.prepareText(string, 0f, 0f, -1, false, 0).bounds();
-        float width = vanilla.getStringWidth(string, pointSize); // also counts the spaces at the end, which draw nothing
-        return drawn == null ? width : Math.max(width, drawn.right());
+        return drawn == null ? 0f : drawn.right();
     }
 
     @Override
