@@ -142,6 +142,30 @@ class ConfigTest {
     }
 
     @Test
+    void savingKeepsWhatTheSpecDoesNotHave(@TempDir Path dir) {
+        Path file = dir.resolve("t.json");
+        ConfigSpec full = ConfigSpec.create("t").category("Shared", c -> {
+            c.toggle("shown", false);
+            c.intSlider("extra", 5, 0, 10);
+        }).category("Only Here", c -> c.toggle("on", false));
+        full.<Integer>get("extra").set(8);
+        full.<Boolean>get("on").set(true);
+        new ConfigManager(full, file).save();
+
+        ConfigSpec fewer = ConfigSpec.create("t").category("Shared", c -> c.toggle("shown", false));
+        ConfigManager manager = new ConfigManager(fewer, file);
+        manager.load();
+        fewer.<Boolean>get("shown").set(true);
+        manager.save();
+
+        full.resetAll();
+        new ConfigManager(full, file).load();
+        assertTrue(full.<Boolean>get("shown").get());
+        assertEquals(8, full.<Integer>get("extra").get());
+        assertTrue(full.<Boolean>get("on").get());
+    }
+
+    @Test
     void badValuesKeepDefaultsAndCorruptFileIsMovedAside(@TempDir Path dir) throws Exception {
         Path f = dir.resolve("t.json");
         Files.writeString(f, "{\"version\":1,\"options\":{\"video\":{\"fov\":\"banana\",\"quality\":\"NOPE\"},\"general\":{\"name\":\"Bo\"}}}");

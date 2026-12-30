@@ -819,6 +819,7 @@ spec.<String>get("nickname").validator(v -> v.contains(" ") ? "No spaces" : null
 
 - An invalid value (text where a number goes, an unknown enum constant) keeps the current value and logs a warning.
 - A file that is not valid JSON is moved to `<file>.bad` and the defaults are used.
+- Saving keeps the categories and options of the file that the spec does not have, so another version of your mod finds them again.
 - Writes are atomic (temporary file, then rename).
 - If you change ids or meanings, raise `version(n)` and add a migration:
 

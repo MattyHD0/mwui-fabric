@@ -28,6 +28,8 @@ import java.util.function.UnaryOperator;
  * Loads and saves a {@link ConfigSpec} as JSON ({@code config/<modid>.json} through {@link #forMod}).
  * Layout: {@code {"version": N, "options": {"<category id>": {"<option id>": value}}}}. Unknown or malformed
  * values keep the option's current value; a file that is not valid JSON is moved aside to {@code .bad}.
+ * Saving keeps the categories and options that were loaded and the spec does not have, so that another version
+ * of the mod with more of them finds them again.
  * With {@link ConfigSpec#rememberCategory}, {@link ConfigSpec#rememberScroll} or {@link ConfigSpec#rememberState}, a
  * {@code "screen"} object next to {@code "options"} holds where the settings screen was left.
  */
@@ -44,6 +46,8 @@ public final class ConfigManager {
             new Color((int) Long.parseLong(json.getAsString().substring(1), 16), true))
         .create();
     private ScheduledFuture<?> pendingSave;
+    /** The options of the file as they were loaded, with what this spec does not have. */
+    private JsonObject loadedOptions = new JsonObject();
 
     public ConfigManager(ConfigSpec spec, Path file) {
         this.spec = spec;
@@ -75,6 +79,7 @@ public final class ConfigManager {
             UnaryOperator<JsonObject> upgrade = spec.migrations().get(v);
             if (upgrade != null) options = upgrade.apply(options);
         }
+        loadedOptions = options;
         for (ConfigCategory cat : spec.categories()) {
             JsonElement c = options.get(cat.id());
             if (c == null || !c.isJsonObject()) continue;
@@ -128,9 +133,9 @@ public final class ConfigManager {
 
     /** Writes the file atomically (temp file, then move). */
     public synchronized void save() {
-        JsonObject options = new JsonObject();
+        JsonObject options = loadedOptions.deepCopy();
         for (ConfigCategory cat : spec.categories()) {
-            JsonObject c = new JsonObject();
+            JsonObject c = options.get(cat.id()) instanceof JsonObject kept ? kept : new JsonObject();
             for (Option<?> o : cat.options()) c.add(o.id(), o.toJson(gson));
             options.add(cat.id(), c);
         }
