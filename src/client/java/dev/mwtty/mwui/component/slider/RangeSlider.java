@@ -1,7 +1,9 @@
 package dev.mwtty.mwui.component.slider;
 
+import dev.mwtty.mwui.component.display.Label;
 import dev.mwtty.mwui.core.MWComponent;
 import dev.mwtty.mwui.core.RoundedBox;
+import dev.mwtty.mwui.core.Sizes;
 import dev.mwtty.mwui.state.Observable;
 import dev.mwtty.mwui.state.Range;
 import dev.mwtty.mwui.theme.Colors;
@@ -15,13 +17,17 @@ import gg.essential.elementa.constraints.RelativeConstraint;
 import gg.essential.universal.UKeyboard;
 
 import java.awt.Color;
+import java.util.Locale;
+import java.util.function.DoubleFunction;
 
 /**
  * Slider with two thumbs selecting a {@link Range} inside [min, max]. A press grabs the nearest thumb;
  * the thumbs cannot cross. Arrow keys move the active thumb (Up/Down switch which one, Shift = x10).
  */
 public class RangeSlider extends MWComponent {
-    private static final float TRACK_H = 6f, THUMB = 14f;
+    private static final float TRACK_H = 6f, THUMB = 14f, VALUE_GAP = 8f, AREA_H = THUMB + 4f;
+    /** Line height of the numbers over the thumbs, before the font scale, and the space between two of them. */
+    private static final float LINE_H = 10f, NUMBER_GAP = 4f;
 
     private final Observable<Range> value;
     private final double min, max, step;
@@ -32,6 +38,9 @@ public class RangeSlider extends MWComponent {
     private final RoundedBox fillBar = new RoundedBox();
     private final RoundedBox lowThumb = new RoundedBox();
     private final RoundedBox highThumb = new RoundedBox();
+    private Label valueLabel;
+    private Label lowNumber, highNumber;
+    private DoubleFunction<String> formatter;
     private boolean dragging;
     private boolean activeHigh;
     /** Both thumbs overlap under the press: the drag direction decides which one moves. */
@@ -91,7 +100,7 @@ public class RangeSlider extends MWComponent {
         }
 
         onMouseClickConsumer(e -> {
-            if (isDisabled() || e.getMouseButton() != 0 || !isPointInside(e.getAbsoluteX(), e.getAbsoluteY())) return;
+            if (isDisabled() || e.getMouseButton() != 0 || !area.isPointInside(e.getAbsoluteX(), e.getAbsoluteY())) return;
             dragging = true;
             double v = valueAt(e.getAbsoluteX());
             Range r = value.get();
@@ -119,7 +128,10 @@ public class RangeSlider extends MWComponent {
                 move(valueAt(ax));
             });
         }
-        value.onChange(v -> refresh(false));
+        value.onChange(v -> {
+            if (valueLabel != null) valueLabel.setText(format(v));
+            refresh(false);
+        });
     }
 
     public Observable<Range> value() { return value; }
@@ -127,6 +139,114 @@ public class RangeSlider extends MWComponent {
     public RangeSlider setRange(double low, double high) {
         value.set(new Range(snap(Math.min(low, high)), snap(Math.max(low, high))));
         return this;
+    }
+
+    /** Shows the selected range to the right of the track. */
+    public RangeSlider showValue() {
+        if (valueLabel != null) return this;
+        valueLabel = new Label(format(value.get())).color(t -> t.get(Tokens.TEXT_MUTED));
+        valueLabel.getConstraints().setX(new PixelConstraint(0f, true, false));
+        valueLabel.getConstraints().setY(new CenterConstraint());
+        addChild(valueLabel);
+        fitTrack(theme());
+        if (lowNumber != null) fitHeight(theme());
+        lastWidth = Float.NaN;
+        return this;
+    }
+
+    /** Shows each number over its thumb. Makes the slider taller. Can be combined with {@link #showValue()}. */
+    public RangeSlider showThumbValues() {
+        if (lowNumber != null) return this;
+        lowNumber = number();
+        highNumber = number();
+        area.getConstraints().setY(new PixelConstraint(0f, true, false));
+        area.getConstraints().setHeight(new PixelConstraint(AREA_H));
+        fitHeight(theme());
+        lastWidth = Float.NaN;
+        return this;
+    }
+
+    private Label number() {
+        Label label = new Label("").color(t -> t.get(Tokens.TEXT_MUTED));
+        label.getConstraints().setX(new PixelConstraint(0f));
+        label.getConstraints().setY(new PixelConstraint(0f));
+        addChild(label);
+        return label;
+    }
+
+    /** Room for the numbers above the track; the value beside it stays level with the track. */
+    private void fitHeight(Theme t) {
+        float line = (float) Math.ceil(LINE_H * t.get(Tokens.FONT_SCALE));
+        getConstraints().setHeight(new PixelConstraint(AREA_H + line));
+        if (valueLabel != null) {
+            valueLabel.getConstraints().setY(new PixelConstraint((AREA_H - line) / 2f, true, false));
+        }
+    }
+
+    /** Centers each number over its thumb, inside the track, pushing them apart when they would overlap. */
+    private void placeNumbers(Range r, float lowCenter, float highCenter, float width) {
+        Theme t = theme();
+        boolean same = r.low() == r.high();
+        String low = format(r.low()), high = same ? "" : format(r.high());
+        lowNumber.setText(low);
+        highNumber.setText(high);
+        float lowW = widthOf(low, t), highW = widthOf(high, t);
+        float lowX = Math.max(0f, Math.min(width - lowW, lowCenter - lowW / 2f));
+        float highX = Math.max(0f, Math.min(width - highW, highCenter - highW / 2f));
+        if (!same && lowX + lowW + NUMBER_GAP > highX) {
+            float total = lowW + NUMBER_GAP + highW;
+            lowX = Math.max(0f, Math.min(width - total, (lowCenter + highCenter - total) / 2f));
+            highX = lowX + lowW + NUMBER_GAP;
+        }
+        lowNumber.getConstraints().setX(new PixelConstraint(lowX));
+        highNumber.getConstraints().setX(new PixelConstraint(highX));
+    }
+
+    private float widthOf(String text, Theme t) {
+        return t.get(Tokens.FONT).width(text) * t.get(Tokens.FONT_SCALE);
+    }
+
+    /**
+     * How each number is written, beside the track and over the thumbs, for example {@code v -> Math.round(v) + "%"}.
+     * {@code null} restores the default.
+     */
+    public RangeSlider formatter(DoubleFunction<String> formatter) {
+        this.formatter = formatter;
+        if (valueLabel != null) {
+            valueLabel.setText(format(value.get()));
+            fitTrack(theme());
+        }
+        lastWidth = Float.NaN; // places the numbers over the thumbs again
+        return this;
+    }
+
+    /** The track leaves room for the widest range, so that it keeps its size while dragging. */
+    private void fitTrack(Theme t) {
+        float room = (float) Math.ceil(2f * widestNumber(t) + widthOf(" - ", t));
+        area.getConstraints().setWidth(Sizes.relativeMinus(room + VALUE_GAP));
+    }
+
+    /** Width of the widest number. A custom format can be wider between the ends, so short sliders try every step. */
+    private float widestNumber(Theme t) {
+        float widest = Math.max(digitsWidth(min, t), digitsWidth(max, t));
+        long steps = (long) Math.ceil((max - min) / step);
+        if (formatter != null && steps <= 1000) {
+            for (long i = 1; i < steps; i++) widest = Math.max(widest, digitsWidth(snap(min + i * step), t));
+        }
+        return widest;
+    }
+
+    private float digitsWidth(double v, Theme t) {
+        return t.get(Tokens.FONT).width(format(v).replaceAll("[0-9]", "0")) * t.get(Tokens.FONT_SCALE);
+    }
+
+    private String format(Range r) {
+        return format(r.low()) + " - " + format(r.high());
+    }
+
+    private String format(double v) {
+        if (formatter != null) return formatter.apply(v);
+        return decimals == 0 ? Long.toString(Math.round(v)) : String.format(Locale.ROOT, "%." + decimals + "f", v);
     }
 
     private Color accent(Theme t) {
@@ -180,6 +300,16 @@ public class RangeSlider extends MWComponent {
         fillBar.refresh(animate);
         lowThumb.refresh(animate);
         highThumb.refresh(animate);
+        if (valueLabel != null) {
+            valueLabel.refresh(animate);
+            fitTrack(t);
+        }
+        if (lowNumber != null) {
+            lowNumber.refresh(animate);
+            highNumber.refresh(animate);
+            fitHeight(t);
+            lastWidth = Float.NaN; // the font may have changed: place the numbers again
+        }
     }
 
     @Override
@@ -196,5 +326,6 @@ public class RangeSlider extends MWComponent {
         highThumb.getConstraints().setX(new PixelConstraint(hx));
         fillBar.getConstraints().setX(new PixelConstraint(lx + THUMB / 2f));
         fillBar.getConstraints().setWidth(new PixelConstraint(hx - lx));
+        if (lowNumber != null) placeNumbers(r, lx + THUMB / 2f, hx + THUMB / 2f, w);
     }
 }

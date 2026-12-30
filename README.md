@@ -342,7 +342,9 @@ tags.setItems(List.of("PvP", "PvE", "Events", "Trading"));
 Slider distance = Slider.ofInt(2, 32, 12).showValue();
 Slider opacity  = new Slider(0, 1, 0.8, 0.05);
 NumberInput size = NumberInput.ofInt(1, 100, 16);
-RangeSlider band = new RangeSlider(0, 100, 20, 60, 1);      // two thumbs
+RangeSlider band = new RangeSlider(0, 100, 20, 60, 1).showValue(); // two thumbs, "20 - 60"
+band.showThumbValues();                                     // each number over its thumb
+band.formatter(v -> Math.round(v) + "%");                   // how numbers are written, also in Slider
 band.value().onChange(r -> System.out.println(r.low() + " .. " + r.high()));
 
 ProgressBar progress = new ProgressBar(0.4f);

@@ -88,7 +88,7 @@ public final class ControlRegistry {
         });
         add("range", o -> {
             Range r = (Range) o.get();
-            RangeSlider s = new RangeSlider(num(o, "min", 0), num(o, "max", 1), r.low(), r.high(), num(o, "step", 1));
+            RangeSlider s = new RangeSlider(num(o, "min", 0), num(o, "max", 1), r.low(), r.high(), num(o, "step", 1)).showValue();
             s.getConstraints().setWidth(new PixelConstraint(180f));
             bindSame(o, s.value());
             return s;

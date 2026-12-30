@@ -155,7 +155,8 @@ public class GalleryScreen extends MWScreen {
             column(
                 section("Slider", watch("Volume", wide(new Slider(0, 1, 0.65, 0.05).showValue())),
                     watch("Count", wide(Slider.ofInt(0, 10, 3).showValue()))),
-                section("Range slider", watch("Range", wide(new RangeSlider(0, 100, 20, 70, 1)))),
+                section("Range slider", watch("Range", wide(new RangeSlider(0, 100, 20, 70, 1).showValue())),
+                    watch("Band", wide(new RangeSlider(0, 100, 30, 60, 1).showThumbValues()))),
                 section("Number input", watch("Size", new NumberInput(0, 100, 25, 0.5))),
                 section("Progress bar", progress, row(
                     new Button("-10%", Button.Variant.OUTLINE).size(Button.Size.SM).onClick(() -> progress.setValue(progress.value().get() - 0.1f)),

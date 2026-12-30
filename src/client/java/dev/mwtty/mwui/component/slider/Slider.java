@@ -17,6 +17,7 @@ import gg.essential.universal.UKeyboard;
 
 import java.awt.Color;
 import java.util.Locale;
+import java.util.function.DoubleFunction;
 
 /** Horizontal slider over [min, max] with a step. Drag, click the track, or use the arrow keys (Shift = x10). */
 public class Slider extends MWComponent {
@@ -31,6 +32,7 @@ public class Slider extends MWComponent {
     private final RoundedBox fillBar = new RoundedBox();
     private final RoundedBox thumb = new RoundedBox();
     private Label valueLabel;
+    private DoubleFunction<String> formatter;
     private boolean dragging;
     private float lastWidth = Float.NaN;
     private double lastValue = Double.NaN;
@@ -123,13 +125,33 @@ public class Slider extends MWComponent {
         return this;
     }
 
+    /** How the shown value is written, for example {@code v -> Math.round(v) + "%"}. {@code null} restores the default. */
+    public Slider formatter(DoubleFunction<String> formatter) {
+        this.formatter = formatter;
+        if (valueLabel != null) {
+            valueLabel.setText(format(value.get()));
+            fitTrack(theme());
+        }
+        return this;
+    }
+
     /** The track leaves room for the widest value, so that it keeps its size while dragging. */
     private void fitTrack(Theme t) {
-        float room = (float) Math.ceil(Math.max(widthOf(min, t), widthOf(max, t)));
+        float room = (float) Math.ceil(widestNumber(t));
         area.getConstraints().setWidth(Sizes.relativeMinus(room + VALUE_GAP));
     }
 
-    private float widthOf(double v, Theme t) {
+    /** Width of the widest number. A custom format can be wider between the ends, so short sliders try every step. */
+    private float widestNumber(Theme t) {
+        float widest = Math.max(digitsWidth(min, t), digitsWidth(max, t));
+        long steps = (long) Math.ceil((max - min) / step);
+        if (formatter != null && steps <= 1000) {
+            for (long i = 1; i < steps; i++) widest = Math.max(widest, digitsWidth(snap(min + i * step), t));
+        }
+        return widest;
+    }
+
+    private float digitsWidth(double v, Theme t) {
         return t.get(Tokens.FONT).width(format(v).replaceAll("[0-9]", "0")) * t.get(Tokens.FONT_SCALE);
     }
 
@@ -154,6 +176,7 @@ public class Slider extends MWComponent {
     }
 
     private String format(double v) {
+        if (formatter != null) return formatter.apply(v);
         return decimals == 0 ? Long.toString(Math.round(v)) : String.format(Locale.ROOT, "%." + decimals + "f", v);
     }
 
