@@ -394,6 +394,7 @@ Paragraph paragraph = new Paragraph("Text that wraps according to the available 
 Badge fresh = new Badge("New", Badge.Tone.WARNING);
 Chip tag = new Chip("favorite");                             // chip.remove() removes it
 Icon ok = new Icon(Icon.Glyph.CHECK, 14f);                   // any size, sharp at every GUI scale
+Icon over = new Icon(Icon.Glyph.CHEVRON_UP, 32f).shadow(2.5f); // over the world, like a Label with shadow
 Spinner loading = new Spinner();
 ```
 

@@ -41,6 +41,9 @@ public class Icon extends MWComponent {
     private Function<Theme, Color> colorFn = t -> t.get(Tokens.TEXT);
     private IconSet set = IconSet.MODERN;
     private final float size;
+    private float shadow;
+    /** As much darker as the shadow of the text of Minecraft. */
+    private static final int SHADOW_DARKENING = 4;
 
     public Icon(Glyph glyph) { this(glyph, 8f); }
 
@@ -59,6 +62,16 @@ public class Icon extends MWComponent {
     public Icon color(Function<Theme, Color> provider) {
         this.colorFn = provider;
         refresh(false);
+        return this;
+    }
+
+    /**
+     * A shadow like that of the text of Minecraft, for icons drawn straight over the world: the same shape, darker,
+     * {@code offset} GUI pixels to the right and down. Next to a {@link Label#shadow} of scale {@code s}, use {@code s}
+     * times the font scale of the theme. 0, the default, draws none.
+     */
+    public Icon shadow(float offset) {
+        this.shadow = offset;
         return this;
     }
 
@@ -89,7 +102,16 @@ public class Icon extends MWComponent {
         int drawn = shape.drawnSize(pixels), inset = Math.floorDiv(pixels - drawn, 2);
         var mask = MASKS.computeIfAbsent(new MaskKey(shape, drawn), Icon::makeMask);
         int left = Math.round(getLeft() * scale) + inset, top = Math.round(getTop() * scale) + inset;
-        ex.blit(left, top, left + drawn, top + drawn, 0f, 0f, 1f, 1f, mask.getGpuTextureView(), sampler, true, false, c);
+        if (shadow > 0f) {
+            int offset = Math.max(1, Math.round(shadow * scale));
+            Color dark = new Color(c.getRed() / SHADOW_DARKENING, c.getGreen() / SHADOW_DARKENING, c.getBlue() / SHADOW_DARKENING, c.getAlpha());
+            drawMask(ex, mask, left + offset, top + offset, drawn, dark);
+        }
+        drawMask(ex, mask, left, top, drawn, c);
+    }
+
+    private static void drawMask(ElementaExtractor ex, ReleasedDynamicTexture mask, int left, int top, int pixels, Color color) {
+        ex.blit(left, top, left + pixels, top + pixels, 0f, 0f, 1f, 1f, mask.getGpuTextureView(), sampler, true, false, color);
     }
 
     private static ReleasedDynamicTexture makeMask(MaskKey key) {
