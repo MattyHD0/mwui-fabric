@@ -441,6 +441,20 @@ final class OverlayTest {
             column.removeChild(group);
         });
 
+        for (int code : new int[] {UKeyboard.KEY_LCONTROL, UKeyboard.KEY_RSHIFT, UKeyboard.KEY_LMENU}) keybindTakesModifier(code);
+
+        var combined = new dev.mwtty.mwui.component.input.KeybindInput(dev.mwtty.mwui.state.Keybind.NONE);
+        start("keybind waits for the key of a modifier", combined);
+        steps.add(() -> press(combined));
+        steps.add(() -> {
+            screen.keyPressed(key(UKeyboard.KEY_LSHIFT));
+            check(combined.isListening(), "Shift alone is not bound until released");
+            screen.keyPressed(key(UKeyboard.KEY_K));
+            screen.keyReleased(key(UKeyboard.KEY_LSHIFT));
+            check(combined.value().get().code() == UKeyboard.KEY_K, "the key is bound, not Shift");
+            column.removeChild(group);
+        });
+
         MultiSelect<String> select = new MultiSelect<>(List.of(), List.of("Saved"));
         start("multi select filled while open", select);
         steps.add(() -> press(adder(select)));
@@ -1157,6 +1171,23 @@ final class OverlayTest {
         screen = next;
         Minecraft.getInstance().setScreenAndShow(next);
     }
+
+    private static void keybindTakesModifier(int code) {
+        var keybind = new dev.mwtty.mwui.component.input.KeybindInput(dev.mwtty.mwui.state.Keybind.NONE);
+        start("keybind takes the modifier " + code, keybind);
+        steps.add(() -> press(keybind));
+        steps.add(() -> {
+            screen.keyPressed(key(code));
+            screen.keyReleased(key(code));
+            var bound = keybind.value().get();
+            LOG.info("OVERLAYTEST,keybind,{}", bound.displayName());
+            check(bound.code() == code && !bound.ctrl() && !bound.shift() && !bound.alt(), "bound by itself: " + bound);
+            check(!keybind.isListening(), "and it stops listening");
+            column.removeChild(group);
+        });
+    }
+
+    private static net.minecraft.client.input.KeyEvent key(int code) { return new net.minecraft.client.input.KeyEvent(code, code, 0); }
 
     private static void removedWhileOpen(String name, MWComponent control) {
         start(name + " removed while open", control);

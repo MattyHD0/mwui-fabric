@@ -14,7 +14,8 @@ import gg.essential.universal.UKeyboard;
 import java.awt.Color;
 
 /**
- * Click (or Enter), then press a key combination or a mouse button (middle or side) to bind it.
+ * Click (or Enter), then press a key combination or a mouse button (middle or side) to bind it. Ctrl, Shift and Alt
+ * are bound by themselves when they are released without another key.
  * Esc or Backspace/Delete unbinds. Clicking elsewhere cancels too.
  */
 public class KeybindInput extends RoundedBox {
@@ -23,6 +24,8 @@ public class KeybindInput extends RoundedBox {
     private boolean listening;
     private boolean ignoreNextKey;
     private boolean suppressClick;
+    /** The Ctrl, Shift or Alt pressed last while listening: it is bound if released before any other key. */
+    private int pendingModifier = UKeyboard.KEY_NONE;
     private float appliedHeight = Float.NaN;
 
     public KeybindInput(Keybind initial) {
@@ -43,7 +46,7 @@ public class KeybindInput extends RoundedBox {
             if (ignoreNextKey) { ignoreNextKey = false; return; } // the Enter/Space that started listening
             if (keyCode == UKeyboard.KEY_ESCAPE) { bind(Keybind.NONE); return; } // Esc leaves the key unbound
             if (keyCode == UKeyboard.KEY_BACKSPACE || keyCode == UKeyboard.KEY_DELETE) { bind(Keybind.NONE); return; }
-            if (isModifier(keyCode)) return; // wait for the key that goes with it
+            if (Keybind.isModifier(keyCode)) { pendingModifier = keyCode; return; } // wait for the key that may go with it
             bind(Keybind.key(keyCode, UKeyboard.isCtrlKeyDown(), UKeyboard.isShiftKeyDown(), UKeyboard.isAltKeyDown()));
         });
         onMouseClickConsumer(e -> {
@@ -58,14 +61,17 @@ public class KeybindInput extends RoundedBox {
         });
     }
 
-    private static boolean isModifier(int k) {
-        return k == UKeyboard.KEY_LSHIFT || k == UKeyboard.KEY_RSHIFT || k == UKeyboard.KEY_LCONTROL
-            || k == UKeyboard.KEY_RCONTROL || k == UKeyboard.KEY_LMENU || k == UKeyboard.KEY_RMENU;
-    }
-
     public Observable<Keybind> value() { return value; }
 
     public boolean isListening() { return listening; }
+
+    @Override
+    public void keyReleased(int keyCode) {
+        if (!listening || keyCode != pendingModifier) return;
+        // the released key is not one of its own modifiers, even if the other Ctrl, Shift or Alt is still down
+        bind(Keybind.key(keyCode, UKeyboard.isCtrlKeyDown() && !Keybind.isCtrl(keyCode),
+            UKeyboard.isShiftKeyDown() && !Keybind.isShift(keyCode), UKeyboard.isAltKeyDown() && !Keybind.isAlt(keyCode)));
+    }
 
     /** Ends the capture first, so a failure while applying the value can never leave it stuck on "Press a key...". */
     private void bind(Keybind next) {
@@ -86,6 +92,7 @@ public class KeybindInput extends RoundedBox {
 
     private void start() {
         listening = true;
+        pendingModifier = UKeyboard.KEY_NONE;
         label.setText("Press a key...");
         refresh(true);
     }

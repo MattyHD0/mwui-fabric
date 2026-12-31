@@ -21,6 +21,14 @@ public record Keybind(Kind kind, int code, boolean ctrl, boolean shift, boolean 
 
     public boolean isBound() { return kind != Kind.NONE; }
 
+    public static boolean isCtrl(int code) { return code == UKeyboard.KEY_LCONTROL || code == UKeyboard.KEY_RCONTROL; }
+
+    public static boolean isShift(int code) { return code == UKeyboard.KEY_LSHIFT || code == UKeyboard.KEY_RSHIFT; }
+
+    public static boolean isAlt(int code) { return code == UKeyboard.KEY_LMENU || code == UKeyboard.KEY_RMENU; }
+
+    public static boolean isModifier(int code) { return isCtrl(code) || isShift(code) || isAlt(code); }
+
     /** Human readable, e.g. "Ctrl + Shift + K" or "Middle Click". */
     public String displayName() {
         if (kind == Kind.NONE) return "Not bound";
@@ -36,9 +44,19 @@ public record Keybind(Kind kind, int code, boolean ctrl, boolean shift, boolean 
                 default -> "Mouse " + (code + 1);
             });
         } else {
-            String name = UKeyboard.getKeyName(code);
-            parts.add(name == null || name.isEmpty() ? "Key " + code : name);
+            parts.add(keyName(code));
         }
         return String.join(" + ", parts);
+    }
+
+    private static String keyName(int code) {
+        if (isModifier(code)) return modifierName(code);
+        String name = UKeyboard.getKeyName(code);
+        return name == null || name.isEmpty() ? "Key " + code : name;
+    }
+
+    private static String modifierName(int code) {
+        String side = code == UKeyboard.KEY_LCONTROL || code == UKeyboard.KEY_LSHIFT || code == UKeyboard.KEY_LMENU ? "Left " : "Right ";
+        return side + (isCtrl(code) ? "Ctrl" : isShift(code) ? "Shift" : "Alt");
     }
 }

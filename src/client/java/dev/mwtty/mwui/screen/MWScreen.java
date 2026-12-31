@@ -74,4 +74,11 @@ public class MWScreen extends WindowScreen {
         }
         super.onKeyPressed(keyCode, typedChar, modifiers);
     }
+
+    @Override
+    public void onKeyReleased(int keyCode, char typedChar, UKeyboard.Modifiers modifiers) {
+        MWComponent focused = root.getFocusManager().getFocused();
+        if (focused != null) focused.keyReleased(keyCode);
+        super.onKeyReleased(keyCode, typedChar, modifiers);
+    }
 }

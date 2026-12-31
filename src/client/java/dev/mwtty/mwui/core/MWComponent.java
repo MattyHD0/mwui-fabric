@@ -158,6 +158,9 @@ public abstract class MWComponent extends UIComponent {
     /** True while this component wants every key, Esc included, so the screen must not treat Esc as "close". */
     public boolean capturesEscape() { return false; }
 
+    /** A key was released while focused. */
+    public void keyReleased(int keyCode) { }
+
     /** Esc while focused. Return true if handled (otherwise focus is cleared). */
     protected boolean escape() { return false; }
 
