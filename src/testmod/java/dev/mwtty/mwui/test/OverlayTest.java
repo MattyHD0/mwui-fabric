@@ -278,6 +278,51 @@ final class OverlayTest {
         });
     }
 
+    /**
+     * Elementa draws the texts in the font of Minecraft into one image, next to each other: none shows a part of another.
+     */
+    private static void addAtlasTests() {
+        List<Label> labels = new ArrayList<>();
+        List<Integer> foreign = new ArrayList<>();
+        steps.add(() -> {
+            test = "texts next to each other";
+            LOG.info("OVERLAYTEST,running,{}", test);
+            showColumn();
+            blackBackground();
+            screen.root().setTheme(Themes.DARK.with(Tokens.FONT, dev.mwtty.mwui.font.FontFamily.MINECRAFT));
+            // one letter each, so that they are side by side in the image, and those next to each other have other colors
+            Stack row = Stack.horizontal().gap(10f);
+            for (int i = 0; i < 16; i++) {
+                Color color = i % 2 == 0 ? Color.RED : Color.GREEN;
+                Label label = new Label("\u00a7lM").scale(2.5f).shadow(true).color(t -> color);
+                labels.add(label);
+                row.add(label);
+            }
+            column.add(row);
+        });
+        steps.add(() -> { });
+        steps.add(() -> net.minecraft.client.Screenshot.takeScreenshot(Minecraft.getInstance().gameRenderer.mainRenderTarget(), image -> {
+            try (image) {
+                for (int i = 0; i < labels.size(); i++) foreign.add(pixels(image, labels.get(i), i % 2 == 0 ? 8 : 16));
+            }
+        }));
+        steps.add(() -> grab("texts-next-to-each-other"));
+        steps.add(() -> {
+            LOG.info("OVERLAYTEST,pixels of another text,{}", foreign);
+            check(foreign.size() == labels.size(), "the screenshot was taken");
+            check(foreign.stream().allMatch(count -> count == 0), "no text shows pixels of another: " + foreign);
+        });
+    }
+
+    /** The pixels of a label that are light in the channel at {@code shift}. */
+    private static int pixels(com.mojang.blaze3d.platform.NativeImage image, Label label, int shift) {
+        int count = 0;
+        for (int x = Math.round(label.getLeft() * 2); x < Math.round(label.getRight() * 2) + 8; x++) // the shadow and a bit more
+            for (int y = Math.round(label.getTop() * 2); y < Math.round(label.getBottom() * 2); y++)
+                if ((image.getPixel(x, y) >> shift & 0xFF) > 0x90) count++;
+        return count;
+    }
+
     private static final List<Integer> textInk = new ArrayList<>();
 
     /** Pixels from the first to the last light column in the row of a label, up to twice its width. */
@@ -359,6 +404,7 @@ final class OverlayTest {
         addIconShots();
         addFontTests();
         addTextSizeTests();
+        addAtlasTests();
         steps.add(() -> showColumn());
         removedWhileOpen("dropdown", new Dropdown<>(FEW, null).searchable(true));
         removedWhileOpen("plain dropdown", new Dropdown<>(FEW, null));

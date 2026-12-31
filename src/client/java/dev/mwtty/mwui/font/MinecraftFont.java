@@ -23,6 +23,12 @@ final class MinecraftFont implements FontProvider {
     static final MinecraftFont INSTANCE = new MinecraftFont();
     /** Without the formatting of the text before it, which could make it wider. */
     private static final String END = "\u00a7r.";
+    /**
+     * Drawn before each text, which starts as much to the left. Elementa draws all of them into one image, next to each
+     * other, and bold letters reach a bit further left than where they start: into the text before, which then showed a
+     * thin line at its right. A space draws nothing.
+     */
+    private static final String MARGIN = " ";
 
     private final FontProvider vanilla = DefaultFonts.getVANILLA_FONT_RENDERER();
 
@@ -46,10 +52,15 @@ final class MinecraftFont implements FontProvider {
     @Override
     public void extract(ElementaExtractor ex, String string, Color color, int x, int y, float scale, boolean shadow, Color shadowColor) {
         float extra = getStringWidth(string, 10f) - vanilla.getStringWidth(string, 10f);
-        // Elementa sizes the space by the width of Minecraft alone. The immediate extractor draws straight, without one
-        ElementaExtractor roomy = extra <= 0f || ex instanceof ImmediateElementaExtractor ? ex
-            : new WiderSpecialExtractor(ex, (int) Math.ceil(extra * scale));
-        vanilla.extract(roomy, string, color, x, y, scale, shadow, shadowColor);
+        // The immediate extractor draws straight, without an image
+        if (ex instanceof ImmediateElementaExtractor) {
+            vanilla.extract(ex, string, color, x, y, scale, shadow, shadowColor);
+            return;
+        }
+        // Elementa sizes the space by the width of Minecraft alone
+        ElementaExtractor roomy = extra <= 0f ? ex : new WiderSpecialExtractor(ex, (int) Math.ceil(extra * scale));
+        int margin = Math.round(vanilla.getStringWidth(MARGIN, 10f) * scale);
+        vanilla.extract(roomy, MARGIN + string, color, x - margin, y, scale, shadow, shadowColor);
     }
 
     @Override public float getStringHeight(String string, float pointSize) { return vanilla.getStringHeight(string, pointSize); }
