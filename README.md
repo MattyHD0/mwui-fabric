@@ -220,7 +220,7 @@ Then add `mavenLocal()` to the repositories of your mod and use the group `dev.m
 
 ## Your first screen
 
-`MWScreen` creates the window and a `ThemeRoot`, closes the topmost overlay first on Esc, enables keyboard focus with Tab and exposes `close()`, which is safe to call from any event.
+`MWScreen` creates the window and a `ThemeRoot`, closes the topmost overlay first on Esc, enables keyboard focus with Tab and exposes `close()`, which is safe to call from any event. It can also be drawn without being open, by calling `extractRenderState` from another screen, like a panel over a container: MWUI frees what it keeps in the GPU once it stops being drawn.
 
 ```java
 import dev.mwtty.mwui.component.button.Button;

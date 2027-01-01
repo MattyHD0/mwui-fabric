@@ -1,6 +1,7 @@
 package dev.mwtty.mwui.screen;
 
 import dev.mwtty.mwui.core.MWComponent;
+import dev.mwtty.mwui.core.OffscreenScreens;
 import dev.mwtty.mwui.core.Screens;
 import dev.mwtty.mwui.core.ThemeRoot;
 import dev.mwtty.mwui.theme.Theme;
@@ -10,12 +11,16 @@ import gg.essential.elementa.WindowScreen;
 import gg.essential.elementa.constraints.PixelConstraint;
 import gg.essential.elementa.constraints.RelativeConstraint;
 import gg.essential.universal.UKeyboard;
+import gg.essential.universal.UScreen;
 import net.minecraft.client.gui.screens.Screen;
 
 /**
  * Base for MWUI screens: an Elementa window with a full-size {@link ThemeRoot} (add your content to
  * {@link #root()}). Esc closes the topmost overlay first, then calls {@link #onEscape()}; Tab starts keyboard
  * navigation. Closing goes through {@link #close()}, which is safe to call from any event.
+ *
+ * <p>It can also be drawn without being open, by calling {@code extractRenderState} from another screen. Then MWUI
+ * frees it once it stops being drawn, which calls {@code onScreenClose}.
  */
 public class MWScreen extends WindowScreen {
     private final ThemeRoot root;
@@ -40,6 +45,12 @@ public class MWScreen extends WindowScreen {
     }
 
     public ThemeRoot root() { return root; }
+
+    @Override
+    public UScreen.RenderState uExtractRenderState(int mouseX, int mouseY, float delta) {
+        OffscreenScreens.drawn(this);
+        return super.uExtractRenderState(mouseX, mouseY, delta);
+    }
 
     /** Esc with no overlay open. Closes the screen by default. */
     protected void onEscape() { close(); }
